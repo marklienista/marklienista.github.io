@@ -1,0 +1,20 @@
+{
+  "name": "Entre Escalas — Europa 2026–2027",
+  "short_name": "Entre Escalas",
+  "description": "Guia público da viagem e acesso protegido aos documentos no Google Drive.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f8f8f4",
+  "theme_color": "#18383b",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
