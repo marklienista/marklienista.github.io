@@ -9,7 +9,7 @@ async function api(url, options={}){
 function toggleLogin(on,email=""){
  logged=on;$("authLogin").hidden=on;$("authLogged").hidden=!on;$("privateContent").hidden=!on;
  $("loggedEmail").textContent=email;$("privateWelcome").textContent=email?"Conectado: "+email:"";
- if(!on){store={};$("loginPassword").value="";$("docText").textContent="";$("planView").textContent="";$("checklistView").textContent="";$("authError").textContent=""}
+ if(!on){store={};$("loginPassword").value="";if($("docText"))$("docText").textContent="";$("documentDetails").replaceChildren();$("planView").textContent="";$("checklistView").textContent="";$("authError").textContent=""}
 }
 async function load(k){if(store[k])return store[k];const url={alerts:"alerts",plan:"itinerary",docs:"documents",checklist:"checklist"}[k];store[k]=await api("/api/private/"+url);return store[k]}
 function make(name,classes,text){const n=document.createElement(name);if(classes)n.className=classes;if(text)n.textContent=text;return n}
