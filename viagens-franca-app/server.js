@@ -14,7 +14,7 @@ const USERS=[
 const attempts=new Map();
 const LIMIT=8, WINDOW=15*60*1000;
 const TYPES={'.html':'text/html; charset=utf-8','.svg':'image/svg+xml','.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webmanifest':'application/manifest+json','.ico':'image/x-icon'};
-const FILES={'/':'index.html','/index.html':'index.html','/favicon.svg':'favicon.svg','/manifest.webmanifest':'manifest.webmanifest','/sw.js':'sw.js'};
+const FILES={'/':'index.html','/index.html':'index.html','/favicon.svg':'favicon.svg','/manifest.webmanifest':'manifest.webmanifest','/sw.js':'sw.js','/private.js':'private.js'};
 const safeJSON=x=>JSON.stringify(x);
 function send(res,status,data,type='application/json; charset=utf-8',additional={}){
   res.writeHead(status,Object.assign({'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','X-Frame-Options':'DENY','X-Robots-Tag':'noindex,nofollow','Cross-Origin-Resource-Policy':'same-origin','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://commons.wikimedia.org https://upload.wikimedia.org; frame-src https://drive.google.com https://docs.google.com; connect-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests", 'Permissions-Policy':'camera=(),microphone=(),geolocation=()'},additional));
