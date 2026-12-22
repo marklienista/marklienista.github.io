@@ -1,0 +1,96 @@
+'use strict';
+const http=require('http');
+const fs=require('fs');
+const path=require('path');
+const crypto=require('crypto');
+const PORT=Number(process.env.PORT||10000);
+const ROOT=__dirname;
+const COOKIE='__Host-entre_escalas';
+const sessionSecret=process.env.SESSION_SECRET||'';
+const USERS=[
+  {email:(process.env.USER1_EMAIL||'').trim().toLowerCase(),salt:process.env.USER1_SALT||'',hash:process.env.USER1_HASH||''},
+  {email:(process.env.USER2_EMAIL||'').trim().toLowerCase(),salt:process.env.USER2_SALT||'',hash:process.env.USER2_HASH||''}
+].filter(u=>u.email&&u.salt&&u.hash);
+const attempts=new Map();
+const LIMIT=8, WINDOW=15*60*1000;
+const TYPES={'.html':'text/html; charset=utf-8','.svg':'image/svg+xml','.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webmanifest':'application/manifest+json','.ico':'image/x-icon'};
+const FILES={'/':'index.html','/index.html':'index.html','/favicon.svg':'favicon.svg','/manifest.webmanifest':'manifest.webmanifest','/sw.js':'sw.js'};
+const safeJSON=x=>JSON.stringify(x);
+function send(res,status,data,type='application/json; charset=utf-8',additional={}){
+  res.writeHead(status,Object.assign({'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','X-Frame-Options':'DENY','X-Robots-Tag':'noindex,nofollow','Cross-Origin-Resource-Policy':'same-origin','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://commons.wikimedia.org https://upload.wikimedia.org; frame-src https://drive.google.com https://docs.google.com; connect-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests", 'Permissions-Policy':'camera=(),microphone=(),geolocation=()'},additional));
+  res.end(data);
+}
+function textResponse(res,status,obj,extra){send(res,status,safeJSON(obj),'application/json; charset=utf-8',extra||{})}
+function ipOf(req){return String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'unknown').split(',')[0].trim().slice(0,80)}
+function getCookie(req,name){let raw=(req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(name+'='));return raw?raw.substring(name.length+1):''}
+function sign(message){return crypto.createHmac('sha256',sessionSecret).update(message).digest('base64url')}
+function readSession(req){
+ if(!sessionSecret) return null;
+ let t=getCookie(req,COOKIE);if(!t||t.length>2000)return null;
+ let i=t.lastIndexOf('.');if(i<0)return null;
+ let msg=t.substring(0,i),mac=t.substring(i+1),good=sign(msg);
+ const a=Buffer.from(mac),b=Buffer.from(good);if(a.length!==b.length||!crypto.timingSafeEqual(a,b))return null;
+ try{const s=JSON.parse(Buffer.from(msg,'base64url').toString('utf8'));if(!s.email||!USERS.some(u=>u.email===s.email)||!s.exp||Date.now()>s.exp)return null;return s}catch{return null}
+}
+function verify(email,password){
+ const user=USERS.find(u=>u.email===email);
+ if(!user)return false;
+ try{let salt=Buffer.from(user.salt,'hex'),correct=Buffer.from(user.hash,'hex');const result=crypto.scryptSync(password,salt,correct.length,{N:16384,r:8,p:1,maxmem:64*1024*1024});return crypto.timingSafeEqual(result,correct)}catch{return false}
+}
+function getLimiter(req){const key=ipOf(req),now=Date.now();const entry=attempts.get(key)||{since:now,count:0};if(now-entry.since>WINDOW){entry.since=now;entry.count=0};attempts.set(key,entry);return entry}
+function content(req){return new Promise((resolve,reject)=>{let total='',len=0;req.on('data',x=>{len+=x.length;if(len>12000){reject(new Error('too-large'));req.destroy()}else total+=x.toString()});req.on('end',()=>resolve(total));req.on('error',reject)})}
+function isValidOrigin(req){const origin=req.headers.origin;if(!origin)return true;try{const u=new URL(origin);return u.host===req.headers.host&&u.protocol==='https:'}catch{return false}}
+function requireAuth(req,res){let s=readSession(req);if(!s){textResponse(res,401,{error:'Acesso restrito. Faça login.'});return null}return s}
+function envDocs(){try{const obj=JSON.parse(process.env.TRIP_DOCS_JSON||'[]');return Array.isArray(obj)?obj:[]}catch{return []}}
+function envAlerts(){try{return JSON.parse(process.env.TRIP_ALERTS_JSON||'[]')}catch{return []}}
+function handle(req,res){
+ const url=new URL(req.url,'https://trip.local'), route=url.pathname;
+ if(route==='/healthz')return textResponse(res,200,{ok:true});
+ if(route==='/api/session') {const user=readSession(req);return textResponse(res,200,{authenticated:!!user,email:user?.email||null})}
+ if(route==='/api/login'&&req.method==='POST'){
+   if(!isValidOrigin(req))return textResponse(res,403,{error:'Origem não autorizada.'});
+   const limiter=getLimiter(req);if(limiter.count>=LIMIT)return textResponse(res,429,{error:'Muitas tentativas. Tente novamente mais tarde.'});
+   return content(req).then(raw=>{
+     let body;try{body=JSON.parse(raw)}catch{return textResponse(res,400,{error:'Dados inválidos.'})}
+     const email=String(body.email||'').trim().toLowerCase(),password=String(body.password||'');
+     if(!email||password.length>300||!verify(email,password)){
+       limiter.count++;return textResponse(res,401,{error:'E-mail ou senha incorretos.'})
+     }
+     attempts.delete(ipOf(req));
+     const msg=Buffer.from(JSON.stringify({email,iat:Date.now(),exp:Date.now()+12*3600*1000,nonce:crypto.randomBytes(10).toString('hex')})).toString('base64url');
+     const cookie=COOKIE+'='+msg+'.'+sign(msg)+'; Max-Age=43200; HttpOnly; Secure; SameSite=Strict; Path=/';
+     return textResponse(res,200,{ok:true,email}, {'Set-Cookie':cookie})
+   }).catch(()=>{if(!res.headersSent)textResponse(res,400,{error:'Falha na requisição.'})})
+ }
+ if(route==='/api/logout'&&req.method==='POST'){
+   if(!isValidOrigin(req))return textResponse(res,403,{error:'Origem não autorizada.'});
+   return textResponse(res,200,{ok:true},{'Set-Cookie':COOKIE+'=; Max-Age=0; HttpOnly; Secure; SameSite=Strict; Path=/'})
+ }
+ if(route==='/api/private/itinerary'&&req.method==='GET'){
+   if(!requireAuth(req,res))return;
+   return textResponse(res,200,{text:process.env.TRIP_ITINERARY_TEXT||'',source:'Roteiro oficial no Google Docs, atualização manual no site.',lastSync:process.env.TRIP_SYNC_DATE||'Não informada'})
+ }
+ if(route==='/api/private/checklist'&&req.method==='GET'){
+   if(!requireAuth(req,res))return;
+   return textResponse(res,200,{text:process.env.TRIP_CHECKLIST_TEXT||'',source:'Checklist do Google Drive, edição manual.'})
+ }
+ if(route==='/api/private/documents'&&req.method==='GET'){
+   if(!requireAuth(req,res))return;
+   return textResponse(res,200,{documents:envDocs()})
+ }
+ if(route==='/api/private/alerts'&&req.method==='GET'){
+   if(!requireAuth(req,res))return;
+   return textResponse(res,200,{alerts:envAlerts()})
+ }
+ if(route==='/api/private/summary'&&req.method==='GET'){
+   if(!requireAuth(req,res))return;
+   return textResponse(res,200,{travellers:'Dois adultos',trip:'28/12/2026 a 17/01/2027',cruise:'MSC Euribia, 03–10/01/2027',board:'03/01: check-in 14h–15h; saída 18h',port:'Marseille Provence Cruise Terminal, Môle Léon Gourret, Porte 4',train:'10/01: trem Marseille Saint-Charles → Nice às 11h57 (plano de contingência necessário)',hotel:'Informações específicas apenas no roteiro autenticado.'})
+ }
+ if(req.method!=='GET'&&req.method!=='HEAD')return textResponse(res,405,{error:'Método não permitido.'});
+ const target=FILES[route];if(!target)return textResponse(res,404,{error:'Não encontrado.'});
+ const full=path.join(ROOT,target);
+ fs.readFile(full,(e,b)=>{if(e)return textResponse(res,404,{error:'Não encontrado.'});send(res,200,b,TYPES[path.extname(full)]||'application/octet-stream',{'Cache-Control':target==='index.html'?'no-store':'public, max-age=3600'})});
+}
+if(!sessionSecret||USERS.length!==2)console.error('Authentication not configured; private areas remain inaccessible.');
+const server=http.createServer((req,res)=>{try{handle(req,res)}catch(e){textResponse(res,500,{error:'Erro interno.'})}});
+server.listen(PORT,'0.0.0.0',()=>console.log('Trip guide listening on '+PORT));
