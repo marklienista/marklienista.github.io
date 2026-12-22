@@ -17,7 +17,7 @@ const TYPES={'.html':'text/html; charset=utf-8','.svg':'image/svg+xml','.js':'ap
 const FILES={'/':'index.html','/index.html':'index.html','/favicon.svg':'favicon.svg','/manifest.webmanifest':'manifest.webmanifest','/sw.js':'sw.js','/private.js':'private.js'};
 const safeJSON=x=>JSON.stringify(x);
 function send(res,status,data,type='application/json; charset=utf-8',additional={}){
-  res.writeHead(status,Object.assign({'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','X-Frame-Options':'DENY','X-Robots-Tag':'noindex,nofollow','Cross-Origin-Resource-Policy':'same-origin','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://commons.wikimedia.org https://upload.wikimedia.org; frame-src https://drive.google.com https://docs.google.com; connect-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests", 'Permissions-Policy':'camera=(),microphone=(),geolocation=()'},additional));
+  res.writeHead(status,Object.assign({'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','X-Frame-Options':'DENY','X-Robots-Tag':'noindex,nofollow','Cross-Origin-Resource-Policy':'same-origin','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://commons.wikimedia.org https://upload.wikimedia.org; frame-src 'self' https://drive.google.com https://docs.google.com; connect-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests", 'Permissions-Policy':'camera=(),microphone=(),geolocation=()'},additional));
   res.end(data);
 }
 function textResponse(res,status,obj,extra){send(res,status,safeJSON(obj),'application/json; charset=utf-8',extra||{})}
@@ -73,6 +73,14 @@ function handle(req,res){
  if(route==='/api/private/checklist'&&req.method==='GET'){
    if(!requireAuth(req,res))return;
    return textResponse(res,200,{text:process.env.TRIP_CHECKLIST_TEXT||'',source:'Checklist do Google Drive, edição manual.'})
+ }
+ if(route==='/api/private/boarding.pdf'&&req.method==='GET'){
+   if(!requireAuth(req,res))return;
+   const parts=[];for(let i=0;i<40;i++){const x=process.env['BOARDING_PDF_B64_'+i];if(!x)break;parts.push(x)}
+   if(!parts.length)return textResponse(res,404,{error:'PDF ainda não importado.'});
+   const pdf=Buffer.from(parts.join(''),'base64');
+   if(pdf.subarray(0,4).toString()!=='%PDF')return textResponse(res,500,{error:'PDF inválido.'});
+   return send(res,200,pdf,'application/pdf',{'Content-Disposition':'inline; filename="MSC-Euribia-embarque.pdf"'});
  }
  if(route==='/api/private/documents'&&req.method==='GET'){
    if(!requireAuth(req,res))return;
