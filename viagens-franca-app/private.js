@@ -64,14 +64,14 @@ function viewDoc(index){
  if(d.note)holder.append(make("p","p-note",d.note));
  if(d.text)holder.append(make("div","doc-paper",d.text));
  if(d.driveId){
-  const link=make("a","p-action","Abrir PDF original ↗");link.target="_blank";link.rel="noopener noreferrer";link.href="https://drive.google.com/file/d/"+encodeURIComponent(d.driveId)+"/view";
+  const link=make("a","p-action","Abrir PDF original ↗");link.target="_blank";link.rel="noopener noreferrer";const inside=d.driveId==="165OpN078LSFvT-saYrjRQlPC149C5gAV";link.href=inside?"/api/private/boarding.pdf":"https://drive.google.com/file/d/"+encodeURIComponent(d.driveId)+"/view";
   const preview=make("button","p-action","Visualizar PDF nesta página");preview.type="button";
   preview.onclick=()=>{
    const existing=holder.querySelector("iframe");
    if(existing){existing.remove();return}
-   const frame=make("iframe","p-doc-preview");frame.src="https://drive.google.com/file/d/"+encodeURIComponent(d.driveId)+"/preview";frame.loading="lazy";frame.title="Documento "+d.title;holder.append(frame);
+   const frame=make("iframe","p-doc-preview");frame.src=inside?"/api/private/boarding.pdf":"https://drive.google.com/file/d/"+encodeURIComponent(d.driveId)+"/preview";frame.loading="lazy";frame.title="Documento "+d.title;holder.append(frame);
   };
-  holder.append(preview,link);
+  holder.append(preview,link);if(inside)preview.click();
  }
 }
 $("loginForm").onsubmit=async event=>{
