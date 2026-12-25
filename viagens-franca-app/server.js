@@ -90,6 +90,13 @@ function handle(req,res){
    if(!requireAuth(req,res))return;
    return textResponse(res,200,{alerts:envAlerts()})
  }
+ if(route==='/api/private/transport'&&req.method==='GET'){
+   if(!requireAuth(req,res))return;
+   try{
+     const obj=JSON.parse(process.env.TRIP_TRANSPORT_JSON||'{}');
+     return textResponse(res,200,obj&&Array.isArray(obj.sections)?obj:{sections:[],highlights:[]});
+   }catch(e){return textResponse(res,503,{error:'Guia de transporte temporariamente indisponível.'})}
+ }
  if(route==='/api/private/summary'&&req.method==='GET'){
    if(!requireAuth(req,res))return;
    return textResponse(res,200,{travellers:'Dois adultos',trip:'28/12/2026 a 17/01/2027',cruise:'MSC Euribia, 03–10/01/2027',board:'03/01: check-in 14h–15h; saída 18h',port:'Marseille Provence Cruise Terminal, Môle Léon Gourret, Porte 4',train:'10/01: trem Marseille Saint-Charles → Nice às 11h57 (plano de contingência necessário)',hotel:'Informações específicas apenas no roteiro autenticado.'})
