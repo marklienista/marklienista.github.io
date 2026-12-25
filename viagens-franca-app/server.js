@@ -84,7 +84,9 @@ function handle(req,res){
  }
  if(route==='/api/private/documents'&&req.method==='GET'){
    if(!requireAuth(req,res))return;
-   return textResponse(res,200,{documents:envDocs()})
+   const documents=envDocs();const travelPdf=process.env.TRIP_TRANSPORT_PDF_ID;
+   if(travelPdf&&!documents.some(d=>d.driveId===travelPdf))documents.unshift({title:'Guia de Transportes Europa 2026-2027 - atualizado',category:'Transportes',driveId:travelPdf,text:'Planos A, B e C para Paris; metrô, ônibus e RER; Marselha e conexão MSC; Barcelona; Nice, Mônaco, Èze e Villefranche; táxi para CDG; compras confirmadas e fontes oficiais.',note:'Documento atualizado em 25/12/2026. Também disponível na aba Transportes.'});
+   return textResponse(res,200,{documents})
  }
  if(route==='/api/private/alerts'&&req.method==='GET'){
    if(!requireAuth(req,res))return;
@@ -94,7 +96,7 @@ function handle(req,res){
    if(!requireAuth(req,res))return;
    try{
      const obj=JSON.parse(process.env.TRIP_TRANSPORT_JSON||'{}');
-     return textResponse(res,200,obj&&Array.isArray(obj.sections)?obj:{sections:[],highlights:[]});
+     return textResponse(res,200,obj&&Array.isArray(obj.sections)?{...obj,pdfId:process.env.TRIP_TRANSPORT_PDF_ID||null}:{sections:[],highlights:[],pdfId:null});
    }catch(e){return textResponse(res,503,{error:'Guia de transporte temporariamente indisponível.'})}
  }
  if(route==='/api/private/summary'&&req.method==='GET'){
