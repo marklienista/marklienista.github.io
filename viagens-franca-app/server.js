@@ -102,7 +102,40 @@ function handle(req,res){
    if(!requireAuth(req,res))return;
    try{
      const obj=JSON.parse(process.env.TRIP_TRANSPORT_JSON||'{}');
-     return textResponse(res,200,obj&&Array.isArray(obj.sections)?{...obj,pdfId:process.env.TRIP_TRANSPORT_PDF_ID||null}:{sections:[],highlights:[],pdfId:null});
+     if(!obj||!Array.isArray(obj.sections))return textResponse(res,200,{sections:[],highlights:[],pdfId:null});
+     const sections=obj.sections.map(section=>{
+       if(section.id==='marseille'){
+         const plans=(section.plans||[]).map((plan,i)=>i===1?{
+           ...plan,title:'Plano B - desembarque posterior ao horário das 11h57',
+           price:'Sem nova passagem: ambos possuem 1 VOYAGE ZOU! de 10/01, válido em qualquer TER ZOU! do mesmo dia e percurso.',
+           steps:[
+             'O navio chega às 09h e o desembarque pode demorar 2 a 4 horas. Consultar os horários TER/ZOU! para o dia, inclusive o último serviço.',
+             'A SNCF confirma que o horário de 11h57 é indicativo. Se perderem esse trem, usar um TER ZOU! posterior em 10/01, no mesmo sentido Marseille → Nice.',
+             'Não é válido no dia seguinte nem em TGV. Self-assist é opcional para quem quer chegar mais cedo.']
+         }:i===0?{...plan,steps:[
+            '03/01: táxi do hotel ao terminal MSC. Check-in confirmado das 14h às 15h.',
+            '10/01: desembarcar conforme liberação da MSC; táxi até Saint-Charles. Se conseguirem sair cedo, aproveitar o TER das 11h57; se não, tomar outro TER ZOU! do dia.',
+            'Checar o horário do último trem do dia. Não há necessidade de trocar o bilhete por causa do horário.']} :plan);
+         return {...section,caution:'Bilhetes de ambos são 1 VOYAGE ZOU! para 10/01, no sentido Marseille → Nice. Podem usar qualquer TER ZOU! dessa data; o horário de 11h57 é apenas indicativo. O cuidado é consultar os trens posteriores e o último serviço do dia.',plans};
+       }
+       if(section.id==='trains'){
+         const plans=(section.plans||[]).map((p,i)=>i===1?{...p,
+           price:'Marseille → Nice em 10/01; horário 11h57 indicativo; € 85 para dois, já pago',
+           steps:['Ambos têm bilhetes 1 VOYAGE ZOU!, válidos para qualquer TER ZOU! de 10/01 no mesmo percurso e sentido.','Se o desembarque da MSC demorar, pegar um TER posterior sem pagar novamente. Conferir o último trem.']
+         }:p);
+         return {...section,caution:'Os três trechos estão pagos. Para 10/01, 11h57 é horário de referência, não um embarque obrigatório. O bilhete 1 VOYAGE ZOU! é válido em outro TER ZOU! do mesmo dia e percurso.',plans};
+       }
+       if(section.id==='benefits'){
+         const plans=(section.plans||[]).map(p=>({...p,title:'C6 Carbon Mastercard Black - benefícios conferidos',steps:['Os viajantes confirmaram em 25/12 que os benefícios e regras do cartão já foram verificados.','Apresentar cartões, QR Codes e demais documentos exigidos para os benefícios identificados, conforme cada regra.','Seguro MTA 120 para ambos com cruzeiro e Tunísia cobertos, segundo confirmação dos viajantes. Não comprar cobertura duplicada.']}));
+         return {...section,caution:'Benefícios do cartão e cobertura do seguro já foram conferidos pelos viajantes em 25/12. As regras específicas de cada prestador continuam aplicáveis.',plans};
+       }
+       if(section.id==='paris-return'){
+         const plans=(section.plans||[]).map(p=>p.title.includes('táxi')?{...p,steps:(p.steps||[]).map(x=>x.includes('Mastercard')||x.includes('concierge')?'Benefícios Mastercard já conferidos em 25/12. Comparar preço do táxi oficial e reservar com antecedência.':x)}:p);
+         return {...section,plans};
+       }
+       return section;
+     });
+     return textResponse(res,200,{...obj,sections,pdfId:process.env.TRIP_TRANSPORT_PDF_ID||null});
    }catch(e){return textResponse(res,503,{error:'Guia de transporte temporariamente indisponível.'})}
  }
  if(route==='/api/private/summary'&&req.method==='GET'){
