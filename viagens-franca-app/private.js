@@ -9,24 +9,58 @@ async function api(url, options={}){
 function toggleLogin(on,email=""){
  logged=on;$("authLogin").hidden=on;$("authLogged").hidden=!on;$("privateContent").hidden=!on;
  $("loggedEmail").textContent=email;$("privateWelcome").textContent=email?"Conectado: "+email:"";
- if(!on){store={};$("loginPassword").value="";if($("docText"))$("docText").textContent="";$("documentDetails").replaceChildren();$("planView").textContent="";$("checklistView").textContent="";$("authError").textContent=""}
+ if(!on){store={};$("loginPassword").value="";if($("docText"))$("docText").textContent="";$("documentDetails").replaceChildren();$("planView").textContent="";$("checklistView").textContent="";$("transportView").replaceChildren();$("transportSummary").replaceChildren();$("authError").textContent=""}
 }
-async function load(k){if(store[k])return store[k];const url={alerts:"alerts",plan:"itinerary",docs:"documents",checklist:"checklist"}[k];store[k]=await api("/api/private/"+url);return store[k]}
+async function load(k){if(store[k])return store[k];const url={alerts:"alerts",plan:"itinerary",docs:"documents",checklist:"checklist",transport:"transport"}[k];store[k]=await api("/api/private/"+url);return store[k]}
 function make(name,classes,text){const n=document.createElement(name);if(classes)n.className=classes;if(text)n.textContent=text;return n}
 async function tab(name){
  if(!logged)return;
  for(const x of document.querySelectorAll("[data-private-tab]"))x.setAttribute("aria-selected",x.dataset.privateTab===name?"true":"false");
- for(const pane of ["alerts","plan","docs","checklist","finance"])$("panel-"+pane).hidden=pane!==name;
+ for(const pane of ["alerts","transport","plan","docs","checklist","finance"])$("panel-"+pane).hidden=pane!==name;
  try{
   if(name==="alerts"){
     let r=await load(name),holder=$("panel-alerts");holder.replaceChildren(make("h3","","Antes de viajar e embarcar"));
     for(const a of r.alerts){const div=make("div","p-alert"),h=make("strong","",a.title),p=make("p","",a.text);div.append(h,p);holder.append(div)}
   }
+  if(name==="transport"){const r=await load(name);renderTransport(r)}
   if(name==="plan"){const r=await load(name);$("planUpdated").textContent=(r.source||"Roteiro oficial")+" • Sincronização: "+(r.lastSync||"manual");fillDayOptions();showPlan()}
   if(name==="docs"){await load(name);showDocs()}
   if(name==="checklist"){$("checklistView").textContent=(await load(name)).text||"Indisponível"}
  }catch(e){$("panel-"+name).append(make("p","auth-error","Erro: "+e.message))}
 }
+
+function renderTransport(data){
+ const summary=$("transportSummary"),outer=$("transportView");summary.replaceChildren();outer.replaceChildren();
+ const metrics=Array.isArray(data.highlights)?data.highlights:[];
+ for(const metric of metrics){
+  const b=make("div","transport-metric");b.append(make("strong","",metric.title||""),make("span","",metric.note||""));summary.append(b);
+ }
+ if(data.pdfId){
+  const link=$("transportPDF");link.href="https://drive.google.com/file/d/"+encodeURIComponent(data.pdfId)+"/view";link.hidden=false;
+ }else $("transportPDF").hidden=true;
+ for(const section of data.sections||[]){
+  const box=make("details","transport-city");
+  if(section.id==="paris-arrival")box.open=true;
+  const sum=make("summary"),nameBox=make("span");
+  nameBox.append(make("span","transport-city-title",section.title||""),make("span","transport-city-subtitle",section.period||""));
+  sum.append(nameBox);box.append(sum);
+  const inner=make("div","transport-inner");
+  if(section.caution)inner.append(make("div","transport-caution",section.caution));
+  for(const plan of section.plans||[]){
+    const b=make("div","transport-plan");b.append(make("h4","",plan.title||""),make("p","t-price",plan.price||""));
+    const ol=make("ol","t-steps");
+    for(const step of plan.steps||[])ol.append(make("li","",step));
+    b.append(ol);inner.append(b);
+  }
+  const sources=make("div","transport-links");
+  for(const source of section.sources||[]){
+    if(!source||!source.url||!source.url.startsWith("https://"))continue;
+    const anchor=make("a","",source.title||"Fonte oficial");anchor.href=source.url;anchor.target="_blank";anchor.rel="noopener noreferrer";sources.append(anchor);
+  }
+  inner.append(sources);box.append(inner);outer.append(box);
+ }
+}
+
 function findSections(){
  const lines=(store.plan?.text||"").split(/\r?\n/),re=/^(\d{2}\/\d{2})(?:\s+—\s+(.*))?$/;
  let hits=[];
@@ -83,6 +117,7 @@ $("loginForm").onsubmit=async event=>{
 };
 $("logoutButton").onclick=async()=>{try{await api("/api/logout",{method:"POST",body:"{}"})}catch{}toggleLogin(false);$("privado").scrollIntoView({behavior:"smooth"})};
 $("goPrivate").onclick=()=>$("privateContent").scrollIntoView({behavior:"smooth"});
+const transportNav=$("goTransportNav");if(transportNav)transportNav.addEventListener("click",()=>{if(logged)tab("transport")});
 $("daySelector").onchange=showPlan;$("planSearch").oninput=showPlan;
 document.querySelectorAll("[data-private-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.privateTab));
 api("/api/session").then(r=>{if(r.authenticated){toggleLogin(true,r.email);tab("alerts")}}).catch(()=>{});
