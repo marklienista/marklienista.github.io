@@ -86,6 +86,12 @@ function handle(req,res){
    if(!requireAuth(req,res))return;
    const documents=envDocs();const travelPdf=process.env.TRIP_TRANSPORT_PDF_ID;
    if(travelPdf&&!documents.some(d=>d.driveId===travelPdf))documents.unshift({title:'Guia de Transportes Europa 2026-2027 - atualizado',category:'Transportes',driveId:travelPdf,text:'Planos A, B e C para Paris; metrô, ônibus e RER; Marselha e conexão MSC; Barcelona; Nice, Mônaco, Èze e Villefranche; táxi para CDG; compras confirmadas e fontes oficiais.',note:'Documento atualizado em 25/12/2026. Também disponível na aba Transportes.'});
+   const extraOfflineDocs=[
+     {id:process.env.TRIP_ROUTE_PDF_ID,title:'Roteiro completo - PDF atualizado',category:'Roteiros',note:'Cópia para consulta offline da versão oficial de 22/12/2026.'},
+     {id:process.env.TRIP_RESTAURANTS_PDF_ID,title:'Restaurantes - À mesa pela Europa',category:'Restaurantes',note:'Guia ilustrado para consultar antes de escolher as refeições.'},
+     {id:process.env.TRIP_CHECKLIST_PDF_ID,title:'Checklist - PDF para consulta offline',category:'Organização',note:'Acompanhe o checklist oficial; esta versão em PDF não sincroniza mudanças posteriores.'}
+   ];
+   for(const file of extraOfflineDocs){if(file.id&&!documents.some(d=>d.driveId===file.id))documents.unshift({title:file.title,category:file.category,driveId:file.id,text:'',note:file.note});}
    return textResponse(res,200,{documents})
  }
  if(route==='/api/private/alerts'&&req.method==='GET'){
