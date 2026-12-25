@@ -63,6 +63,34 @@
 .photo-credits li{font-size:11px;line-height:1.65}
 .photo-credits a{text-decoration:underline;text-underline-offset:2px}
 @media(max-width:700px){.photo-credits ul{grid-template-columns:1fr}}
+
+/* Plano de transportes, visualização autenticada */
+.transport-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:17px}
+.transport-head .eyebrow{margin:0;color:#e9bb94}
+.transport-head h3{font-family:"Playfair Display",Georgia,serif;font-size:27px!important;margin:7px 0!important}
+.transport-head p:not(.eyebrow){color:#bfd5cb;max-width:650px;font-size:12px}
+.transport-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:18px}
+.transport-metric{border-radius:13px;padding:13px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.09)}
+.transport-metric strong{display:block;font-size:16px;color:#ffe3c7}.transport-metric span{display:block;margin-top:4px;color:#bdd0c8;font-size:11px}
+.transport-city{margin:0 0 10px;border:1px solid rgba(255,255,255,.17);border-radius:14px;background:rgba(255,255,255,.065);overflow:hidden}
+.transport-city>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 19px}
+.transport-city>summary::-webkit-details-marker{display:none}
+.transport-city>summary:after{content:"+";font-size:19px;flex-shrink:0;color:#f3d5bb}
+.transport-city[open]>summary:after{content:"−"}
+.transport-city-title{display:block;font-size:17px;font-weight:750;color:white}
+.transport-city-subtitle{display:block;font-size:11px;color:#bed0c7;margin-top:4px}
+.transport-inner{padding:0 18px 17px}
+.transport-plan{background:rgba(9,33,34,.28);padding:16px;border-radius:12px;margin-bottom:12px}
+.transport-plan h4{font-size:14px;margin:0 0 5px;color:#fff}
+.transport-plan .t-price{font-size:12px;font-weight:700;color:#fac6a9;margin:0 0 9px}
+.transport-plan .t-steps{padding-left:19px;color:#dde9e2;font-size:12px;line-height:1.8;margin:0}
+.transport-plan .t-steps li+li{margin-top:4px}
+.transport-caution{font-size:12px;line-height:1.6;padding:10px 12px;margin:0 0 13px;background:rgba(235,183,146,.13);border-left:3px solid #e6b38c;border-radius:6px;color:#f6e3d1}
+.transport-links{display:flex;flex-wrap:wrap;gap:7px}
+.transport-links a{font-size:11px;font-weight:650;color:#eff9f0;border:1px solid rgba(255,255,255,.19);border-radius:9px;padding:7px 10px}
+.transport-links a:hover{background:rgba(255,255,255,.16)}
+@media(max-width:700px){.transport-quick{grid-template-columns:1fr}.transport-city>summary{padding:14px}.transport-inner{padding:0 11px 12px}.transport-plan{padding:12px}}
+
 </style>
 </head>
 <body>
@@ -73,7 +101,7 @@
       </a>
       <button class="menu-trigger" id="menuButton" aria-expanded="false" aria-controls="navLinks" aria-label="Abrir navegação">☰</button>
       <nav class="nav-links" id="navLinks" aria-label="Navegação principal">
-        <a href="#agenda">Dia a dia</a><a href="#destinos">Destinos</a><a href="#privado">Documentos</a><a class="nav-cta" href="#privado">Área privada ↗</a>
+        <a href="#agenda">Dia a dia</a><a href="#destinos">Destinos</a><a href="#privado" id="goTransportNav">Transportes</a><a href="#privado">Documentos</a><a class="nav-cta" href="#privado">Área privada ↗</a>
       </nav>
     </div>
   </header>
@@ -162,12 +190,18 @@
    <div class="private-topbar"><small id="privateWelcome">Acesso autorizado</small><button type="button" id="logoutButton">Sair com segurança</button></div>
    <nav class="p-tabs" role="tablist" aria-label="Área privada">
     <button class="p-tab" role="tab" aria-selected="true" data-private-tab="alerts">Alertas</button>
+    <button class="p-tab" role="tab" aria-selected="false" data-private-tab="transport">Transportes</button>
     <button class="p-tab" role="tab" aria-selected="false" data-private-tab="plan">Roteiro completo</button>
     <button class="p-tab" role="tab" aria-selected="false" data-private-tab="docs">Documentos</button>
     <button class="p-tab" role="tab" aria-selected="false" data-private-tab="checklist">Checklist</button>
     <button class="p-tab" role="tab" aria-selected="false" data-private-tab="finance">Gastos</button>
    </nav>
    <div class="p-panel" id="panel-alerts"></div>
+   <div class="p-panel" id="panel-transport" hidden>
+    <div class="transport-head"><div><p class="eyebrow">25 de dezembro de 2026</p><h3>Planos de transporte e alternativas</h3><p>O que comprar, quando validar e como agir quando não houver aplicativo, SMS ou transporte disponível.</p></div><a id="transportPDF" class="p-action" target="_blank" rel="noopener noreferrer" href="#privado" hidden>Abrir guia em PDF ↗</a></div>
+    <div class="transport-quick" id="transportSummary"></div>
+    <div id="transportView" class="transport-content"></div>
+   </div>
    <div class="p-panel" id="panel-plan" hidden><div class="p-toolbar"><select id="daySelector" aria-label="Selecionar dia"><option value="">Roteiro completo</option></select><input type="search" id="planSearch" placeholder="Buscar atividade no roteiro…" aria-label="Buscar atividade"></div><p class="p-note" id="planUpdated"></p><div class="doc-paper" id="planView"></div></div>
    <div class="p-panel" id="panel-docs" hidden><p class="p-note">Os textos são consultáveis nesta tela. Os PDFs originais podem ser exibidos no site, caso o Google permita o acesso no navegador, ou abertos separadamente.</p><div class="document-list" id="documentList"></div><div id="documentDetails" style="margin-top:20px"><div class="doc-paper" id="docText"></div></div></div>
    <div class="p-panel" id="panel-checklist" hidden><div class="doc-paper" id="checklistView"></div></div>
