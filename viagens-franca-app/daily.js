@@ -197,7 +197,7 @@ async function refresh(silent=false){
  }catch(e){
   syncReady=false;
   $("dailySyncMessage").textContent="A lista compartilhada depende de internet. Reconecte antes de marcar tarefas.";
-  if(!navigator.onLine)window.TripOffline?.markOffline(true);
+  if(!navigator.onLine||e instanceof TypeError)window.TripOffline?.markOffline(true);
   console.warn("Task sync unavailable:",e.message);
  }
  showTasks();
@@ -206,10 +206,13 @@ async function updateOfflineStatus(){
  const offline=window.TripOffline;
  const title=$("offlineStatusTitle"),body=$("offlineStatusText"),btn=$("offlinePrepareButton");
  if(offline?.isOffline()){
-  title.textContent="Guia disponível sem internet";
-  body.textContent="Exibindo a última versão salva. Tarefas ficam ocultas até voltar a conexão.";
+  const state=await offline.info();
+  title.textContent=state.ready?"Guia disponível sem internet":"Conteúdo offline ainda incompleto";
+  body.textContent=state.ready?
+   "Exibindo a última versão salva de roteiro, refeições e transportes. A lista de tarefas volta quando houver conexão.":
+   "Este aparelho tem apenas "+state.saved+" de "+state.total+" seções salvas. Reconecte-se para concluir antes de fechar a página.";
   btn.textContent="Aguardar conexão";btn.disabled=true;
-  $("offlineBanner").hidden=false;
+  $("offlineBanner").hidden=!state.ready;
   return;
  }
  $("offlineBanner").hidden=true;
@@ -323,6 +326,7 @@ window.addEventListener("trip-auth-change",e=>{
 });
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&guide&&account)refresh(true)});
 window.addEventListener("online",()=>{if(guide&&account)refresh(true)});
+window.addEventListener("offline",()=>{if(guide&&account)window.TripOffline?.markOffline(true)});
 window.addEventListener("trip-offline-change",()=>{if(guide&&account){showTasks();updateOfflineStatus().catch(()=>{})}});
 
 })();
