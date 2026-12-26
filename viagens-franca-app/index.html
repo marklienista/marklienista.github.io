@@ -196,6 +196,19 @@ html:not(.signed-in) .private-box{box-shadow:0 15px 45px rgba(2,16,15,.11)}
 .daily-document:after{content:"↗";color:#4c7d6f;margin-left:auto}
 @media(max-width:500px){.daily-food-panel .daily-panel-head{flex-wrap:wrap}.daily-food-panel .daily-panel-head>a{font-size:12px}}
 
+
+/* Conteúdo pessoal pode ser salvo no próprio aparelho para consulta sem rede. */
+.offline-setup{display:flex;justify-content:space-between;align-items:center;gap:14px;border-radius:14px;background:#eaf3ec;border:1px solid #cfdfd2;padding:13px 16px;margin:0 0 18px}
+.offline-setup strong{font-size:13px;color:#285747}
+.offline-setup p{font-size:11px;color:#5d7568;margin:5px 0 0;line-height:1.5}
+.offline-setup button{background:#1f5047;color:#fff;border:0;border-radius:9px;padding:10px 13px;font-size:12px;white-space:nowrap;font-weight:700;flex-shrink:0}
+.offline-setup button:disabled{opacity:.65;cursor:default}
+.offline-banner{display:flex;gap:5px;flex-direction:column;line-height:1.55;padding:13px 17px;border-left:4px solid #d09259;background:#fbf0dd;color:#634b2b;border-radius:9px;margin:0 0 18px;font-size:12px}
+.offline-banner[hidden]{display:none}
+html.guide-offline #dailyTasksPanel{display:none!important}
+html.guide-offline .offline-setup{border-color:#d9c19a;background:#fff8e9}
+@media(max-width:560px){.offline-setup{align-items:flex-start;flex-direction:column}.offline-setup button{width:100%}}
+
 </style>
 </head>
 <body>
@@ -225,6 +238,14 @@ html:not(.signed-in) .private-box{box-shadow:0 15px 45px rgba(2,16,15,.11)}
     </div>
     <div class="daily-actions"><span id="dailyAccount">Conta ativa</span><button type="button" id="dailyLogout">Sair</button></div>
   </div>
+  <div class="offline-setup">
+    <div>
+      <strong id="offlineStatusTitle">Preparando o acesso sem internet</strong>
+      <p id="offlineStatusText" role="status" aria-live="polite">O guia pode ser salvo neste aparelho para consultas durante a viagem.</p>
+    </div>
+    <button type="button" id="offlinePrepareButton">Salvar guia offline</button>
+  </div>
+  <div id="offlineBanner" class="offline-banner" role="status" hidden><strong>Modo offline</strong><span>Roteiro, restaurantes e transportes estão disponíveis na última versão salva. Os ticks compartilhados exigem internet. Para PDFs, use os arquivos baixados no aplicativo Google Drive.</span></div>
   <div class="daily-strip-outer">
     <div id="dailyStrip" class="daily-strip" role="tablist" aria-label="Selecionar dia da viagem"></div>
   </div>
@@ -263,9 +284,9 @@ html:not(.signed-in) .private-box{box-shadow:0 15px 45px rgba(2,16,15,.11)}
           <summary>Biblioteca essencial — documentos válidos para toda a viagem</summary>
           <div id="dailyGeneralDocs" class="daily-document-list"></div>
         </details>
-        <p class="daily-offline-note">Sem internet: os PDFs da pasta <a href="https://drive.google.com/drive/folders/1Q94zkTyR70veQHnvIUFBTM-wjMl2rgRd" target="_blank" rel="noopener noreferrer">Off - Essenciais</a> devem estar baixados individualmente nos celulares. Os ticks compartilhados exigem conexão.</p>
+        <p class="daily-offline-note">Quando estiver sem internet, abra diretamente no aplicativo Drive os PDFs baixados da pasta <a href="https://drive.google.com/drive/folders/1Q94zkTyR70veQHnvIUFBTM-wjMl2rgRd" target="_blank" rel="noopener noreferrer">Off - Essenciais</a> devem estar baixados individualmente nos celulares. Os ticks compartilhados exigem conexão.</p>
       </div>
-      <aside class="daily-tasks daily-panel">
+      <aside class="daily-tasks daily-panel" id="dailyTasksPanel">
         <div class="daily-panel-head"><h3>Tarefas até este dia</h3><button type="button" id="dailyRefresh" aria-label="Sincronizar tarefas">Atualizar ↻</button></div>
         <p id="dailySyncMessage" class="daily-helper" role="status">Conectando com a lista compartilhada…</p>
         <div class="daily-task-counts" id="dailyTaskCounts"></div>
@@ -332,5 +353,5 @@ html:not(.signed-in) .private-box{box-shadow:0 15px 45px rgba(2,16,15,.11)}
      if("serviceWorker" in navigator){window.addEventListener("load",()=>{navigator.serviceWorker.register("./sw.js").catch(()=>{});});}
    })();
   </script>
-<script src="./private.js" defer></script><script src="./daily.js" defer></script></body>
+<script src="./offline.js" defer></script><script src="./private.js" defer></script><script src="./daily.js" defer></script></body>
 </html>
