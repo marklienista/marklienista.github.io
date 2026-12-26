@@ -131,11 +131,6 @@ html.signed-in #privado{padding-top:55px}
 .daily-document:hover{background:#e9f2e8}
 .daily-document:before{content:"▤";font-size:20px;color:#bd8064}
 .daily-document span{display:block;min-width:0;line-height:1.45}.daily-document small{display:block;font-weight:400;font-size:10px;color:#718178;margin-top:3px}
-#dailyPDFViewer{margin-top:14px;background:#e9eee8;border-radius:10px;padding:10px}
-.daily-pdf-head{display:flex;justify-content:space-between;gap:9px;align-items:center;font-size:12px;margin-bottom:10px}
-.daily-pdf-head button{border:0;background:#284a48;color:white;border-radius:7px;padding:6px 10px;font-size:11px}
-#dailyPDFFrame{width:100%;min-height:540px;display:block;border:0;border-radius:8px;background:#fff}
-#dailyPDFExternal{display:inline-block;margin:10px 2px 2px;font-size:11px;color:#366961;text-decoration:underline}
 .daily-other-docs{border:1px solid #e2e9e2;border-radius:15px;background:#fff;padding:15px}.daily-other-docs summary{font-size:13px;font-weight:700;color:#315d52;cursor:pointer;margin-bottom:8px}
 .daily-offline-note{font-size:11px;color:#617269;line-height:1.6;padding:0 5px}.daily-offline-note a{text-decoration:underline;color:#36786e}
 .daily-tasks{position:sticky;top:91px}
@@ -180,6 +175,26 @@ html:not(.signed-in) .private-box{box-shadow:0 15px 45px rgba(2,16,15,.11)}
  html:not(.signed-in) .private-grid h2{font-size:30px;margin:5px 0 8px}
  html:not(.signed-in) .private-box{padding:18px;border-radius:17px}
 }
+
+
+/* Restaurantes e refeições por dia */
+.daily-meals{display:grid;gap:12px}
+.daily-meal{border:1px solid #e1e8de;border-radius:13px;padding:14px;background:#fcfdfa}
+.daily-meal-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.daily-meal-type{font-size:10px;text-transform:uppercase;letter-spacing:.09em;font-weight:750;color:#a76c50}
+.daily-meal-time{font-size:11px;font-weight:650;color:#58776a}
+.daily-meal-place{font-size:15px;font-weight:800;color:#244b40;margin:6px 0 5px}
+.daily-meal-desc{font-size:12px;line-height:1.6;color:#52685d;margin:0 0 7px}
+.daily-meal-budget{font-size:11px;font-weight:700;color:#265d4d;margin-top:5px}
+.daily-meal-note{font-size:11px;line-height:1.55;color:#9a6147;background:#fff4eb;border-radius:7px;padding:8px 10px;margin-top:8px}
+.daily-meal-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
+.daily-meal-links a{font-size:11px;font-weight:750;color:#22594f;text-decoration:underline;text-underline-offset:2px;padding:3px 0}
+.daily-meal-links a:hover{color:#bb785b}
+.daily-food-panel .daily-panel-head{align-items:flex-start}
+.daily-food-panel .daily-panel-head>a{flex-shrink:0}
+.daily-document{text-decoration:none}
+.daily-document:after{content:"↗";color:#4c7d6f;margin-left:auto}
+@media(max-width:500px){.daily-food-panel .daily-panel-head{flex-wrap:wrap}.daily-food-panel .daily-panel-head>a{font-size:12px}}
 
 </style>
 </head>
@@ -226,6 +241,14 @@ html:not(.signed-in) .private-box{box-shadow:0 15px 45px rgba(2,16,15,.11)}
           <div class="daily-panel-head"><h3><span aria-hidden="true">◷ </span> Roteiro do dia</h3><button type="button" id="dailyOpenRoteiro">Abrir roteiro completo</button></div>
           <div id="dailyEvents" class="daily-events"></div>
         </div>
+        <div class="daily-panel daily-food-panel">
+          <div class="daily-panel-head">
+            <h3>Onde vamos comer</h3>
+            <a id="dailyOpenRestaurantPDF" class="daily-inline-link" href="https://drive.google.com/file/d/1hZetZSqUj3J8xcpawzgxXOPlu1Blp8Al/view" target="_blank" rel="noopener noreferrer">Guia gastronômico no Drive ↗</a>
+          </div>
+          <p class="daily-helper">Sugestões por horário e orçamento para os dois. Reservas só estão confirmadas quando indicado; confirmar abertura e cardápio antes de sair.</p>
+          <div id="dailyMeals" class="daily-meals"></div>
+        </div>
         <div class="daily-panel">
           <h3>Como vamos nos deslocar</h3>
           <p id="dailyTransport" class="daily-transport"></p>
@@ -233,13 +256,8 @@ html:not(.signed-in) .private-box{box-shadow:0 15px 45px rgba(2,16,15,.11)}
         </div>
         <div class="daily-panel">
           <div class="daily-panel-head"><h3>Documentos deste dia</h3><span id="dailyDocsCount"></span></div>
-          <p class="daily-helper">Abra o PDF aqui mesmo. Alguns originais podem pedir sua conta Google autorizada.</p>
+          <p class="daily-helper">Toque no arquivo para abrir diretamente no Google Drive. O iPhone poderá oferecer o app instalado, conforme suas configurações. Use a conta Google com acesso.</p>
           <div id="dailyDocuments" class="daily-document-list"></div>
-          <div id="dailyPDFViewer" hidden>
-            <div class="daily-pdf-head"><strong id="dailyPDFTitle"></strong><button id="dailyClosePDF" type="button" aria-label="Fechar documento">Fechar</button></div>
-            <iframe id="dailyPDFFrame" title="Documento privado da viagem" referrerpolicy="no-referrer" loading="lazy"></iframe>
-            <a id="dailyPDFExternal" href="#guia" target="_blank" rel="noopener noreferrer">Abrir original em outra aba ↗</a>
-          </div>
         </div>
         <details class="daily-other-docs">
           <summary>Biblioteca essencial — documentos válidos para toda a viagem</summary>
@@ -294,9 +312,9 @@ html:not(.signed-in) .private-box{box-shadow:0 15px 45px rgba(2,16,15,.11)}
     <div id="transportView" class="transport-content"></div>
    </div>
    <div class="p-panel" id="panel-plan" hidden><div class="p-toolbar"><select id="daySelector" aria-label="Selecionar dia"><option value="">Roteiro completo</option></select><input type="search" id="planSearch" placeholder="Buscar atividade no roteiro…" aria-label="Buscar atividade"></div><p class="p-note" id="planUpdated"></p><div class="doc-paper" id="planView"></div></div>
-   <div class="p-panel" id="panel-docs" hidden><p class="p-note">Os textos são consultáveis nesta tela. Os PDFs originais podem ser exibidos no site, caso o Google permita o acesso no navegador, ou abertos separadamente.</p><div class="document-list" id="documentList"></div><div id="documentDetails" style="margin-top:20px"><div class="doc-paper" id="docText"></div></div></div>
+   <div class="p-panel" id="panel-docs" hidden><p class="p-note">Toque em um documento para abrir diretamente no Google Drive. O aplicativo pode abrir no iPhone, desde que você esteja conectado à conta com acesso.</p><div class="document-list" id="documentList"></div><div id="documentDetails" class="p-note" style="margin-top:15px"></div></div>
    <div class="p-panel" id="panel-checklist" hidden><div class="doc-paper" id="checklistView"></div></div>
-   <div class="p-panel" id="panel-finance" hidden><h3>Planilha de gastos</h3><p>Visualização protegida pelo Google Drive. Caso não apareça aqui, abra a planilha na conta Google autorizada.</p><iframe class="p-doc-preview" loading="lazy" title="Planilha privada de gastos" src="https://docs.google.com/spreadsheets/d/1u4wlgainzo_adQ6B9wne5XZ-VucWGw0SIA1B_yvNqNw/preview"></iframe><a class="p-action" target="_blank" rel="noopener noreferrer" href="https://docs.google.com/spreadsheets/d/1u4wlgainzo_adQ6B9wne5XZ-VucWGw0SIA1B_yvNqNw/edit">Abrir planilha completa ↗</a></div>
+   <div class="p-panel" id="panel-finance" hidden><h3>Planilha de gastos</h3><p>Abra a planilha original na sua conta Google autorizada, sem visualização incorporada no site.</p><a class="p-action" target="_blank" rel="noopener noreferrer" href="https://docs.google.com/spreadsheets/d/1u4wlgainzo_adQ6B9wne5XZ-VucWGw0SIA1B_yvNqNw/edit">Abrir gastos no Google Sheets ↗</a></div>
   </div>
  </div>
 </section>
