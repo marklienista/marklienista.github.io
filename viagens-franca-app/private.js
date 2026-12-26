@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id);
 let logged=false, store={};
 async function api(url, options={}){
  const response=await fetch(url,{credentials:"same-origin",cache:"no-store",...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});
- let j;try{j=await response.json()}catch{throw Error("Resposta inválida")};if(!response.ok)throw Error(j.error||"Erro de conexão");return j;
+ let j;try{j=await response.json()}catch{throw Error("Resposta inválida")};if(!response.ok){const e=new Error(j.error||"Erro de conexão");e.status=response.status;throw e}return j;
 }
 function toggleLogin(on,email=""){
  logged=on;$("authLogin").hidden=on;$("authLogged").hidden=!on;$("privateContent").hidden=!on;
@@ -21,7 +21,26 @@ function toggleLogin(on,email=""){
  $("loggedEmail").textContent=email;$("privateWelcome").textContent=email?"Conectado: "+email:"";
  if(!on){store={};$("loginPassword").value="";$("documentDetails").replaceChildren();$("planView").textContent="";$("checklistView").textContent="";$("transportView").replaceChildren();$("transportSummary").replaceChildren();$("authError").textContent=""}
 }
-async function load(k){if(store[k])return store[k];const url={alerts:"alerts",plan:"itinerary",docs:"documents",checklist:"checklist",transport:"transport"}[k];store[k]=await api("/api/private/"+url);return store[k]}
+async function load(k){
+ if(store[k])return store[k];
+ const url={alerts:"alerts",plan:"itinerary",docs:"documents",checklist:"checklist",transport:"transport"}[k];
+ try{
+   if(window.TripOffline?.isOffline())throw Error("Modo offline");
+   const data=await api("/api/private/"+url);
+   store[k]=data;
+   await window.TripOffline?.put(url,data);
+   return data;
+ }catch(e){
+   if(e.status===401)throw e;
+   const saved=await window.TripOffline?.get(url);
+   if(saved){
+     window.TripOffline?.markOffline(true);
+     store[k]=saved;
+     return saved;
+   }
+   throw e;
+ }
+}
 function make(name,classes,text){const n=document.createElement(name);if(classes)n.className=classes;if(text)n.textContent=text;return n}
 async function tab(name){
  if(!logged)return;
@@ -121,17 +140,46 @@ $("loginForm").onsubmit=async event=>{
  event.preventDefault();let button=$("loginForm").querySelector("button");button.disabled=true;button.textContent="Verificando…";$("authError").textContent="";
  try{
   const r=await api("/api/login",{method:"POST",body:JSON.stringify({email:$("loginEmail").value,password:$("loginPassword").value,remember:$("keepLogged")?.checked!==false})});
+  await window.TripOffline?.saveSession(r.email,r.expiresAt,r.remember);
+  window.TripOffline?.markOffline(false);
   toggleLogin(true,r.email);await tab("alerts");$("guia")?.scrollIntoView({behavior:"smooth",block:"start"});
  }catch(e){$("authError").textContent=e.message}finally{button.disabled=false;button.textContent="Entrar e visualizar a viagem →"}
 };
-$("logoutButton").onclick=async()=>{try{await api("/api/logout",{method:"POST",body:"{}"})}catch{}toggleLogin(false);$("privado").scrollIntoView({behavior:"smooth"})};
+$("logoutButton").onclick=async()=>{
+ try{await api("/api/logout",{method:"POST",body:"{}"})}catch{}
+ await window.TripOffline?.clear();
+ toggleLogin(false);
+ $("privado").scrollIntoView({behavior:"smooth"});
+};
 $("goPrivate").onclick=()=>$("privateContent").scrollIntoView({behavior:"smooth"});
 const transportNav=$("goTransportNav");if(transportNav)transportNav.addEventListener("click",()=>{if(logged)tab("transport")});
 const docsNav=$("goDocsNav");if(docsNav)docsNav.addEventListener("click",()=>{if(logged)tab("docs")});
 const checklistNav=$("goChecklistNav");if(checklistNav)checklistNav.addEventListener("click",()=>{if(logged)tab("checklist")});
 $("daySelector").onchange=showPlan;$("planSearch").oninput=showPlan;
 document.querySelectorAll("[data-private-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.privateTab));
-api("/api/session").then(r=>{
- if(r.authenticated){toggleLogin(true,r.email);tab("alerts");if(location.hash==="#agenda"||location.hash==="#destinos"){history.replaceState(null,"","#guia")}}
-}).catch(()=>{}).finally(()=>{document.documentElement.classList.remove("auth-pending")});
+api("/api/session").then(async r=>{
+ if(r.authenticated){
+   await window.TripOffline?.saveSession(r.email,r.expiresAt,r.remember);
+   window.TripOffline?.markOffline(false);
+   toggleLogin(true,r.email);
+   tab("alerts");
+   if(location.hash==="#agenda"||location.hash==="#destinos")history.replaceState(null,"","#guia");
+ }else{
+   await window.TripOffline?.clear();
+ }
+}).catch(async err=>{
+ // On a network failure only, the user's previously authorized device can open
+ // the locally saved guide. A server response rejecting the session never does.
+ if(err?.status)return;
+ const local=window.TripOffline?.currentSession();
+ const saved=local?await window.TripOffline?.get("dailyGuide"):null;
+ if(local&&saved){
+   window.TripOffline.markOffline(true);
+   toggleLogin(true,local.email);
+   tab("alerts");
+ }else{
+   $("authError").textContent="Sem internet: abra primeiro o guia conectado e use “Salvar guia offline” para preparar este aparelho.";
+ }
+}).finally(()=>{document.documentElement.classList.remove("auth-pending")});
+
 })();
