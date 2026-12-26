@@ -54,7 +54,7 @@ async function tab(name){
   if(name==="transport"){const r=await load(name);renderTransport(r)}
   if(name==="plan"){const r=await load(name);$("planUpdated").textContent=(r.source||"Roteiro oficial")+" • Sincronização: "+(r.lastSync||"manual");fillDayOptions();showPlan()}
   if(name==="docs"){await load(name);showDocs()}
-  if(name==="checklist"){$("checklistView").textContent=(await load(name)).text||"Indisponível"}
+  if(name==="checklist")window.dispatchEvent(new CustomEvent("trip-show-checklist"));
  }catch(e){$("panel-"+name).append(make("p","auth-error","Erro: "+e.message))}
 }
 
