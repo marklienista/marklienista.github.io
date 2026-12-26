@@ -46,6 +46,43 @@ function envDocs(){try{const obj=JSON.parse(process.env.TRIP_DOCS_JSON||'[]');re
 function envAlerts(){try{return JSON.parse(process.env.TRIP_ALERTS_JSON||'[]')}catch{return []}}
 
 function dailyGuide(){try{const g=JSON.parse(process.env.TRIP_DAILY_GUIDE_JSON||'{}');return g&&Array.isArray(g.days)&&Array.isArray(g.tasks)?g:null}catch{return null}}
+
+// Tarefas com uma providência distinta por viajante têm duas marcações independentes.
+// Tarefas logísticas compartilhadas permanecem com apenas uma marcação.
+const INDIVIDUAL_TASKS=Object.freeze({
+ "voos-checkin-ida":{title:"Fazer o check-in da Avianca na ida",detail:"Conferir sua reserva, documentos, assentos, horários e bagagem; guardar seu cartão de embarque no próprio celular."},
+ "imprimir-msc":{title:"Imprimir seus documentos de embarque da MSC",detail:"Imprimir o formulário de embarque e as etiquetas da sua bagagem para apresentar no terminal em 03/01."},
+ "offline-celulares":{title:"Baixar e testar documentos offline no próprio celular",detail:"Marcar os PDFs indispensáveis das cinco pastas Off individualmente no Google Drive; testar com o modo avião e salvar cópias no app Arquivos."},
+ "esim-dados":{title:"Preparar seu eSIM de internet",detail:"Instalar ou finalizar o eSIM de 10 GB no próprio aparelho, se ainda estiver pendente, observando início de validade e redes compatíveis."},
+ "mapas-apps":{title:"Instalar apps e mapas offline no próprio celular",detail:"Preparar mapas de Paris, cidades das escalas e Nice; instalar Avianca, MSC for Me, SNCF Connect, Sagrada Família e tradutor."},
+ "bagagem-inverno":{title:"Conferir sua mala e itens de inverno",detail:"Verificar seu passaporte, roupas térmicas, casaco, medicamentos pessoais, carregadores e itens da bagagem de mão."},
+ "msc-emergencia":{title:"Conferir seu contato de emergência no E-Ticket MSC",detail:"Garantir telefone completo e válido no seu formulário de embarque, corrigindo o +55+55 junto à MSC/Marítimos, se necessário."},
+ "festival-acesso":{title:"Deixar seu ingresso do Festival du Merveilleux acessível",detail:"Ter seu ingresso disponível no Google Drive/Arquivos; entrada em 29/12 das 15h às 15h30."},
+ "navigo-compra":{title:"Resolver seu próprio bilhete Navigo para Paris",detail:"Comprar ou configurar o Navigo no seu iPhone; se o SMS falhar, utilizar bilhete físico válido desde CDG."},
+ "louvre-bilhete":{title:"Deixar seu ingresso do Louvre pronto",detail:"Apresentar seu ingresso para 30/12 às 18h30. Entrada antecipada não é garantida."},
+ "torre-eiffel":{title:"Separar seu ingresso da Torre Eiffel",detail:"Ter seu ingresso de 31/12 às 14h30 disponível; chegar ao controle às 13h55."},
+ "tgv-2jan":{title:"Conferir seu bilhete TGV Paris → Marselha",detail:"Verificar seu bilhete nominal e o embarque na Gare de Lyon em 02/01 às 14h38."},
+ "msc-checkin":{title:"Fazer seu check-in presencial na MSC",detail:"Apresentar seu passaporte e E-Ticket no terminal MSC de Marselha em 03/01, na janela das 14h às 15h."},
+ "msc-seguranca":{title:"Participar das instruções de segurança da MSC",detail:"Conferir seu cartão de embarque, cabine 11191 e ponto de encontro L; cumprir a orientação de segurança."},
+ "msc-roaming":{title:"Desligar seu roaming marítimo",detail:"Deixar os dados móveis/roaming marítimo desativados no próprio celular quando estiver em alto-mar; MSC for Me usa rede do navio."},
+ "barcelona-audio":{title:"Baixar seu audioguia da Sagrada Família",detail:"Instalar o aplicativo oficial e baixar o audioguia em português no seu celular antes de 09/01."},
+ "barcelona-tickets":{title:"Apresentar seu ingresso pessoal da Sagrada Família",detail:"Entrada às 10h45 de 09/01 pela Carrer de la Marina; levar documento de identidade com foto."},
+ "nice-bike":{title:"Verificar seu aplicativo de bicicletas em Nice",detail:"Se for pedalar, comparar Lime/Pony e conferir pagamento, tarifa, disponibilidade e zona de estacionamento no seu aparelho."},
+ "nice-bagagem":{title:"Preparar sua mala para o TGV Nice → Paris",detail:"Organizar seus pertences e bilhete para sair de Nice no dia 15/01 às 09h55."},
+ "tgv-15jan":{title:"Conferir seu bilhete TGV Nice → Paris",detail:"Localizar seu bilhete para o vagão 13, lugares 355/358 do casal, e chegar à estação com antecedência."},
+ "avianca-checkin-volta":{title:"Fazer seu check-in Avianca da volta",detail:"Conferir sua reserva Paris → Bogotá → Guarulhos, assento, cartão de embarque e bagagem."}
+});
+function expandedTripTasks(guide){
+ return guide.tasks.flatMap(task=>{
+  const individual=INDIVIDUAL_TASKS[task.id];
+  if(!individual)return [task];
+  return [
+   {...task,id:task.id+"-marcelo",title:"Marcelo — "+individual.title,detail:individual.detail,assignee:"Marcelo",assigneeEmail:"marklienista@gmail.com",sharedOriginalId:task.id},
+   {...task,id:task.id+"-edineia",title:"Edineia — "+individual.title,detail:individual.detail,assignee:"Edineia",assigneeEmail:"edineiajv@gmail.com",sharedOriginalId:task.id}
+  ];
+ });
+}
+
 const NEON_DB=process.env.NEON_TRAVEL_DATABASE_URL||'';
 async function neonQuery(query,params=[]){
  if(!NEON_DB)throw new Error('SYNC_NOT_CONFIGURED');
@@ -103,7 +140,7 @@ function handle(req,res){
      const docKeys=[...new Set([...raw,'restaurant'])];
      return {...d,docKeys,meals:Array.isArray(restaurantMealsByDay[d.date])?restaurantMealsByDay[d.date]:[]};
    });
-   return textResponse(res,200,{days,tasks:guide.tasks,docs,globalDocs:guide.globalDocs||[],updated:guide.updated||'25/12/2026',timezone:'Europe/Paris'})
+   return textResponse(res,200,{days,tasks:expandedTripTasks(guide),docs,globalDocs:guide.globalDocs||[],updated:guide.updated||'26/12/2026',timezone:'Europe/Paris'})
  }
  if(route==='/api/private/task-state'&&req.method==='GET'){
    if(!requireAuth(req,res))return;
@@ -119,7 +156,7 @@ function handle(req,res){
    return content(req).then(async raw=>{
      let body;try{body=JSON.parse(raw)}catch{return textResponse(res,400,{error:'Dados inválidos.'})}
      const id=String(body.id||'');
-     if(typeof body.done!=='boolean'||!guide.tasks.some(x=>x.id===id))return textResponse(res,400,{error:'Tarefa inválida.'});
+     if(typeof body.done!=='boolean'||!expandedTripTasks(guide).some(x=>x.id===id))return textResponse(res,400,{error:'Tarefa inválida.'});
      const rows=await neonQuery(TASK_WRITE,[id,body.done,user.email]);
      if(!rows.length)throw Error('No row returned after saving');
      neonQuery(TASK_HISTORY,[id,body.done,user.email]).catch(e=>console.error('Task history error:',e.message));
