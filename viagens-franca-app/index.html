@@ -91,6 +91,72 @@
 .transport-links a:hover{background:rgba(255,255,255,.16)}
 @media(max-width:700px){.transport-quick{grid-template-columns:1fr}.transport-city>summary{padding:14px}.transport-inner{padding:0 11px 12px}.transport-plan{padding:12px}}
 
+
+/* Guia diário privado — a página principal após login */
+.daily-guide[hidden],.daily-guide [hidden]{display:none!important}
+html.signed-in #inicio,html.signed-in #agenda,html.signed-in #destinos{display:none!important}
+html.signed-in #privado{padding-top:55px}
+.daily-guide{padding:32px 0 70px;background:linear-gradient(180deg,#f1f5ef 0%,#f8f8f4 60%);min-height:90vh}
+.daily-top{display:flex;justify-content:space-between;align-items:flex-start;gap:22px;margin:20px 0 24px}
+.daily-top h1{font-size:clamp(30px,4vw,46px);margin:8px 0 9px}.daily-top p:not(.eyebrow){color:#596b65;font-size:13px}
+.daily-actions{display:flex;align-items:center;gap:11px;font-size:11px;color:#5b756b;white-space:nowrap}
+.daily-actions button{border:1px solid #c8d7cd;background:white;border-radius:9px;padding:9px 13px;color:#2d554e;font-weight:700}
+.daily-strip-outer{overflow-x:auto;scrollbar-width:thin;padding-bottom:10px;margin-bottom:18px}
+.daily-strip{display:flex;gap:8px;min-width:max-content}
+.daily-day{padding:10px 12px;min-width:85px;max-width:105px;text-align:center;border-radius:13px;background:white;border:1px solid #dfe8e0;color:#44635b}
+.daily-day:hover{background:#f4ebe2}.daily-day[aria-selected="true"]{background:#18383b;color:white;border-color:#18383b;box-shadow:0 8px 18px #173a3d23}
+.daily-day strong{display:block;font-size:19px;line-height:1.3}.daily-day span{display:block;font-size:10px}.daily-day small{display:block;max-width:88px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}
+.daily-day[aria-selected="true"] small{color:#bfd5c9}
+.daily-intro{display:flex;justify-content:space-between;gap:15px;align-items:center;margin:14px 0 22px}
+.daily-intro h2{font-size:clamp(29px,3.7vw,41px);margin:3px 0 3px}.daily-intro p{margin:0;color:#667a70;font-size:14px}
+.daily-date{text-transform:uppercase;letter-spacing:.12em;font-size:10px;font-weight:750;color:#bb795c}
+.daily-counts{background:#e5eee5;border-radius:13px;padding:13px 16px;font-size:12px;color:#385d51;max-width:195px;line-height:1.5}
+.daily-counts strong{font-size:19px;display:block;color:#193e3d}
+.daily-notice{padding:14px 17px;background:#fcf3e9;border-left:4px solid #cb8a69;border-radius:10px;margin:0 0 18px;font-size:12px;line-height:1.6}
+.daily-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(270px,.9fr);align-items:start;gap:17px}
+.daily-main{display:grid;gap:16px}
+.daily-panel{background:white;border:1px solid #e0e7df;border-radius:17px;padding:20px;box-shadow:0 8px 22px rgba(25,55,44,.025)}
+.daily-panel h3{font-size:19px;font-family:"Playfair Display",Georgia,serif;margin:0 0 12px}
+.daily-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.daily-panel-head h3{margin:0}.daily-panel-head button{font-size:11px;background:#eff5ee;color:#315c55;border:0;border-radius:9px;padding:8px 10px;font-weight:700}
+.daily-panel-head span{font-size:11px;color:#687b70}
+.daily-events{display:grid;gap:0}.daily-event{display:grid;grid-template-columns:67px 1fr;gap:13px;position:relative;padding:11px 0 13px;border-bottom:1px solid #edf0e9}
+.daily-event:last-child{border-bottom:0;padding-bottom:0}
+.daily-event-time{font-size:12px;color:#b16a53;font-weight:800}.daily-event-title{font-size:13px;font-weight:750;color:#213d3b}
+.daily-event-desc{font-size:12px;color:#65766e;line-height:1.6;margin-top:4px}
+.daily-transport{font-size:13px;line-height:1.7;color:#475e57}.daily-inline-link{font-weight:700;border:0;background:transparent;color:#3b7269;padding:0;font-size:12px;text-decoration:underline;text-underline-offset:3px}
+.daily-helper{font-size:11px!important;line-height:1.6;color:#6b7e72;margin:2px 0 12px}
+.daily-document-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.daily-document{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid #e1e9e1;border-radius:11px;padding:12px;background:#fafcf9;color:#284c46;font-weight:650;font-size:12px;min-height:58px}
+.daily-document:hover{background:#e9f2e8}
+.daily-document:before{content:"▤";font-size:20px;color:#bd8064}
+.daily-document span{display:block;min-width:0;line-height:1.45}.daily-document small{display:block;font-weight:400;font-size:10px;color:#718178;margin-top:3px}
+#dailyPDFViewer{margin-top:14px;background:#e9eee8;border-radius:10px;padding:10px}
+.daily-pdf-head{display:flex;justify-content:space-between;gap:9px;align-items:center;font-size:12px;margin-bottom:10px}
+.daily-pdf-head button{border:0;background:#284a48;color:white;border-radius:7px;padding:6px 10px;font-size:11px}
+#dailyPDFFrame{width:100%;min-height:540px;display:block;border:0;border-radius:8px;background:#fff}
+#dailyPDFExternal{display:inline-block;margin:10px 2px 2px;font-size:11px;color:#366961;text-decoration:underline}
+.daily-other-docs{border:1px solid #e2e9e2;border-radius:15px;background:#fff;padding:15px}.daily-other-docs summary{font-size:13px;font-weight:700;color:#315d52;cursor:pointer;margin-bottom:8px}
+.daily-offline-note{font-size:11px;color:#617269;line-height:1.6;padding:0 5px}.daily-offline-note a{text-decoration:underline;color:#36786e}
+.daily-tasks{position:sticky;top:91px}
+.daily-task-counts{font-size:12px;font-weight:700;color:#55766a;background:#e9f3e9;border-radius:9px;padding:9px;margin-bottom:12px}
+.daily-task-card{display:flex;gap:10px;padding:13px 4px;border-bottom:1px solid #edf1ed}
+.daily-task-card:last-child{border-bottom:0}
+.daily-task-card input{accent-color:#1d6b58;flex-shrink:0;width:20px;height:20px;margin-top:2px;cursor:pointer}
+.daily-task-card input:disabled{cursor:not-allowed;opacity:.55}
+.daily-task-main{flex:1;min-width:0}.daily-task-title{font-size:12px;line-height:1.5;font-weight:750;color:#2b4b43}
+.daily-task-card.done .daily-task-title{text-decoration:line-through;color:#899b90}
+.daily-task-meta{margin-top:4px;font-size:10px;color:#a46b55;font-weight:650}
+.daily-task-details{font-size:11px;color:#667c70;line-height:1.55;margin-top:5px}
+.daily-task-updated{font-size:10px;color:#739381;margin-top:5px}
+.daily-completed{margin-top:13px;background:#f5f8f4;padding:12px;border-radius:10px}
+.daily-completed summary{font-size:11px;font-weight:700;color:#43695b;cursor:pointer}
+.daily-loading{padding:40px;text-align:center;color:#536e63}
+.remember-login{display:flex;gap:10px;align-items:center;flex-direction:row!important;line-height:1.5;font-size:11px!important;color:#d8e7de!important}
+.remember-login input{width:17px;height:17px;min-width:17px;margin:0;accent-color:#e0b391}
+@media(max-width:830px){.daily-layout{grid-template-columns:1fr}.daily-tasks{position:static}.daily-top{margin-top:10px}.daily-actions{flex-direction:column;align-items:flex-end}.daily-guide{padding:15px 0 45px}}
+@media(max-width:500px){.daily-top{flex-direction:column;gap:12px}.daily-actions{width:100%;flex-direction:row;justify-content:space-between}.daily-document-list{grid-template-columns:1fr}.daily-day{min-width:78px}.daily-panel{padding:15px}.daily-intro{align-items:flex-start}.daily-counts{max-width:115px;font-size:10px;padding:8px}.daily-counts strong{font-size:16px}}
+
 </style>
 </head>
 <body>
@@ -106,6 +172,65 @@
     </div>
   </header>
   <main>
+<section class="daily-guide" id="guia" aria-labelledby="dailyTitle" hidden>
+<div class="container">
+  <div class="daily-top">
+    <div>
+      <p class="eyebrow">SEU GUIA DE VIAGEM • ACESSO PRIVADO</p>
+      <h1 id="dailyTitle">Cada dia, tudo no mesmo lugar.</h1>
+      <p>Roteiro, transportes, documentos e tarefas compartilhadas por Marcelo e Edineia.</p>
+    </div>
+    <div class="daily-actions"><span id="dailyAccount">Conta ativa</span><button type="button" id="dailyLogout">Sair</button></div>
+  </div>
+  <div class="daily-strip-outer">
+    <div id="dailyStrip" class="daily-strip" role="tablist" aria-label="Selecionar dia da viagem"></div>
+  </div>
+  <div id="dailyLoading" class="daily-loading" role="status">Abrindo seu guia diário…</div>
+  <div id="dailyApp" hidden>
+    <div class="daily-intro">
+      <div><div id="dailyMeta" class="daily-date"></div><h2 id="dailyName"></h2><p id="dailyPlace"></p></div>
+      <div id="dailyCounts" class="daily-counts"></div>
+    </div>
+    <div id="dailyNotice" class="daily-notice" hidden></div>
+    <div class="daily-layout">
+      <div class="daily-main">
+        <div class="daily-panel">
+          <div class="daily-panel-head"><h3><span aria-hidden="true">◷ </span> Roteiro do dia</h3><button type="button" id="dailyOpenRoteiro">Abrir roteiro completo</button></div>
+          <div id="dailyEvents" class="daily-events"></div>
+        </div>
+        <div class="daily-panel">
+          <h3>Como vamos nos deslocar</h3>
+          <p id="dailyTransport" class="daily-transport"></p>
+          <button id="dailyOpenTransport" type="button" class="daily-inline-link">Comparar planos de transporte ↗</button>
+        </div>
+        <div class="daily-panel">
+          <div class="daily-panel-head"><h3>Documentos deste dia</h3><span id="dailyDocsCount"></span></div>
+          <p class="daily-helper">Abra o PDF aqui mesmo. Alguns originais podem pedir sua conta Google autorizada.</p>
+          <div id="dailyDocuments" class="daily-document-list"></div>
+          <div id="dailyPDFViewer" hidden>
+            <div class="daily-pdf-head"><strong id="dailyPDFTitle"></strong><button id="dailyClosePDF" type="button" aria-label="Fechar documento">Fechar</button></div>
+            <iframe id="dailyPDFFrame" title="Documento privado da viagem" referrerpolicy="no-referrer" loading="lazy"></iframe>
+            <a id="dailyPDFExternal" href="#guia" target="_blank" rel="noopener noreferrer">Abrir original em outra aba ↗</a>
+          </div>
+        </div>
+        <details class="daily-other-docs">
+          <summary>Biblioteca essencial — documentos válidos para toda a viagem</summary>
+          <div id="dailyGeneralDocs" class="daily-document-list"></div>
+        </details>
+        <p class="daily-offline-note">Sem internet: os PDFs da pasta <a href="https://drive.google.com/drive/folders/1Q94zkTyR70veQHnvIUFBTM-wjMl2rgRd" target="_blank" rel="noopener noreferrer">Off - Essenciais</a> devem estar baixados individualmente nos celulares. Os ticks compartilhados exigem conexão.</p>
+      </div>
+      <aside class="daily-tasks daily-panel">
+        <div class="daily-panel-head"><h3>Tarefas até este dia</h3><button type="button" id="dailyRefresh" aria-label="Sincronizar tarefas">Atualizar ↻</button></div>
+        <p id="dailySyncMessage" class="daily-helper" role="status">Conectando com a lista compartilhada…</p>
+        <div class="daily-task-counts" id="dailyTaskCounts"></div>
+        <div id="dailyTasksPending"></div>
+        <details id="dailyDoneDetails" class="daily-completed" hidden><summary>Ver tarefas concluídas (<span id="dailyDoneCount">0</span>)</summary><div id="dailyTasksDone"></div></details>
+        <p class="daily-helper">Quando alguém marca ou desmarca uma tarefa, a mudança é salva para os dois. A lista é atualizada automaticamente enquanto o site estiver aberto.</p>
+      </aside>
+    </div>
+  </div>
+</div>
+</section>
     <section class="hero" id="inicio" aria-labelledby="heroTitle">
       <div class="container hero-grid">
         <div class="hero-copy">
@@ -172,14 +297,14 @@
  <div class="container">
   <div class="private-grid">
    <div><span class="eyebrow">Central de viagem</span><h2 id="privateTitle">Informações completas.<br>Seu acesso, protegido.</h2>
-    <p>O roteiro oficial, os documentos da MSC e o checklist agora podem ser consultados diretamente aqui no site, depois de entrar.</p>
+    <p>Ao entrar, o guia diário abre como página principal. O roteiro, os documentos, os transportes e o checklist continuam disponíveis aqui, na biblioteca completa.</p>
     <p>Os arquivos originais e códigos de embarque permanecem no Google Drive, com acesso restrito. Nenhum PDF particular fica numa pasta pública.</p>
-    <div class="p-note">A sessão dura até 12 horas. Para sair de um celular compartilhado, use o botão “Sair com segurança”.</div>
+    <div class="p-note">A sessão pode ficar ativa por 30 dias neste aparelho, se a opção estiver marcada. Use Sair em um celular compartilhado.</div>
    </div>
    <div class="private-box">
     <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#f9e9dc" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="16" r="1"/></svg>
     <div id="authLogin"><h3>Entrar na área privada</h3><p>Acesso para as duas contas autorizadas.</p>
-     <form class="login-form" id="loginForm"><label for="loginEmail">E-mail</label><input id="loginEmail" type="email" required autocomplete="username" placeholder="E-mail autorizado"><label for="loginPassword">Senha</label><input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Sua senha"><button class="button button-primary" type="submit">Entrar e visualizar a viagem →</button></form>
+     <form class="login-form" id="loginForm"><label for="loginEmail">E-mail</label><input id="loginEmail" type="email" required autocomplete="username" placeholder="E-mail autorizado"><label for="loginPassword">Senha</label><input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Sua senha"><label class="remember-login"><input type="checkbox" id="keepLogged" checked> <span>Manter sessão ativa por 30 dias neste aparelho</span></label><button class="button button-primary" type="submit">Entrar e visualizar a viagem →</button></form>
      <p class="auth-error" id="authError" role="alert" aria-live="polite"></p>
      <p style="font-size:11px">Esta versão usa senha própria para a área privada, não login com Google.</p>
     </div>
@@ -277,5 +402,5 @@
       render();
     })();
   </script>
-<script src="./private.js" defer></script></body>
+<script src="./private.js" defer></script><script src="./daily.js" defer></script></body>
 </html>
