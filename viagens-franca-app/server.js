@@ -3,6 +3,7 @@ const http=require('http');
 const fs=require('fs');
 const path=require('path');
 const crypto=require('crypto');
+const restaurantMealsByDay=require('./meals');
 const PORT=Number(process.env.PORT||10000);
 const ROOT=__dirname;
 const COOKIE='__Host-entre_escalas';
@@ -96,7 +97,12 @@ function handle(req,res){
    if(!requireAuth(req,res))return;
    const guide=dailyGuide();if(!guide)return textResponse(res,503,{error:'Guia diário ainda não configurado.'});
    const docs={...guide.docs,bagreturn:{title:'Bagagem despachada de Marcelo - volta',type:'Bagagem',driveId:'1MPJNlFroFjTdCcDUORrv81LyD8zNmooS'}};
-   const days=guide.days.map(d=>(d.date>='2027-01-16')?{...d,docKeys:(d.docKeys||[]).map(k=>k==='bagm'?'bagreturn':k)}:d);
+   const days=guide.days.map(d=>{
+     const raw=(d.docKeys||[]).map(k=>d.date>='2027-01-16'&&k==='bagm'?'bagreturn':k);
+     // O guia gastronômico acompanha todos os dias; a seção refeições resume o planejamento vigente.
+     const docKeys=[...new Set([...raw,'restaurant'])];
+     return {...d,docKeys,meals:Array.isArray(restaurantMealsByDay[d.date])?restaurantMealsByDay[d.date]:[]};
+   });
    return textResponse(res,200,{days,tasks:guide.tasks,docs,globalDocs:guide.globalDocs||[],updated:guide.updated||'25/12/2026',timezone:'Europe/Paris'})
  }
  if(route==='/api/private/task-state'&&req.method==='GET'){
