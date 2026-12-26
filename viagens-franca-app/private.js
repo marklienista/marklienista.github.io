@@ -9,8 +9,10 @@ async function api(url, options={}){
 function toggleLogin(on,email=""){
  logged=on;$("authLogin").hidden=on;$("authLogged").hidden=!on;$("privateContent").hidden=!on;
  document.documentElement.classList.toggle("signed-in",on);
- const dailyNav=document.querySelector('.nav-links a[href="#agenda"],.nav-links a[href="#guia"]');
- if(dailyNav){dailyNav.href=on?"#guia":"#agenda";dailyNav.textContent=on?"Meu dia":"Dia a dia";}
+ const dailyNav=$("goDayNav");
+ if(dailyNav){dailyNav.href="#guia";dailyNav.textContent="Meu dia";}
+ const brand=document.querySelector("a.brand");
+ if(brand){brand.href=on?"#guia":"#privado";}
  const mainNav=document.querySelector(".nav-cta");
  if(mainNav){mainNav.href=on?"#guia":"#privado";mainNav.textContent=on?"Meu guia ↗":"Área privada ↗";}
 
@@ -126,7 +128,11 @@ $("loginForm").onsubmit=async event=>{
 $("logoutButton").onclick=async()=>{try{await api("/api/logout",{method:"POST",body:"{}"})}catch{}toggleLogin(false);$("privado").scrollIntoView({behavior:"smooth"})};
 $("goPrivate").onclick=()=>$("privateContent").scrollIntoView({behavior:"smooth"});
 const transportNav=$("goTransportNav");if(transportNav)transportNav.addEventListener("click",()=>{if(logged)tab("transport")});
+const docsNav=$("goDocsNav");if(docsNav)docsNav.addEventListener("click",()=>{if(logged)tab("docs")});
+const checklistNav=$("goChecklistNav");if(checklistNav)checklistNav.addEventListener("click",()=>{if(logged)tab("checklist")});
 $("daySelector").onchange=showPlan;$("planSearch").oninput=showPlan;
 document.querySelectorAll("[data-private-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.privateTab));
-api("/api/session").then(r=>{if(r.authenticated){toggleLogin(true,r.email);tab("alerts")}}).catch(()=>{});
+api("/api/session").then(r=>{
+ if(r.authenticated){toggleLogin(true,r.email);tab("alerts");if(location.hash==="#agenda"||location.hash==="#destinos"){history.replaceState(null,"","#guia")}}
+}).catch(()=>{}).finally(()=>{document.documentElement.classList.remove("auth-pending")});
 })();
