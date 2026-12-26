@@ -43,10 +43,34 @@ function isValidOrigin(req){const origin=req.headers.origin;if(!origin)return tr
 function requireAuth(req,res){let s=readSession(req);if(!s){textResponse(res,401,{error:'Acesso restrito. Faça login.'});return null}return s}
 function envDocs(){try{const obj=JSON.parse(process.env.TRIP_DOCS_JSON||'[]');return Array.isArray(obj)?obj:[]}catch{return []}}
 function envAlerts(){try{return JSON.parse(process.env.TRIP_ALERTS_JSON||'[]')}catch{return []}}
+
+function dailyGuide(){try{const g=JSON.parse(process.env.TRIP_DAILY_GUIDE_JSON||'{}');return g&&Array.isArray(g.days)&&Array.isArray(g.tasks)?g:null}catch{return null}}
+const NEON_DB=process.env.NEON_TRAVEL_DATABASE_URL||'';
+async function neonQuery(query,params=[]){
+ if(!NEON_DB)throw new Error('SYNC_NOT_CONFIGURED');
+ const uri=new URL(NEON_DB);
+ if(uri.protocol!=='postgresql:'&&uri.protocol!=='postgres:')throw new Error('Invalid database protocol');
+ const apiHost=uri.hostname.replace(/^[^.]+\./,'api.');
+ const response=await fetch('https://'+apiHost+'/sql',{
+   method:'POST',
+   headers:{'Content-Type':'application/json','Neon-Connection-String':NEON_DB,'Neon-Raw-Text-Output':'true','Neon-Array-Mode':'true'},
+   body:JSON.stringify({query,params:params.map(v=>v===null?null:String(v))}),
+   signal:AbortSignal.timeout(16000)
+ });
+ if(!response.ok)throw new Error('Database HTTP '+response.status);
+ const raw=await response.json();
+ if(!Array.isArray(raw.rows)||!Array.isArray(raw.fields))throw new Error('Invalid database response');
+ return raw.rows.map(row=>Object.fromEntries(raw.fields.map((f,i)=>[f.name,row[i]])));
+}
+const TASK_READ="SELECT task_id,done,updated_by,updated_at,version FROM public.travel_task_state ORDER BY updated_at DESC";
+const TASK_WRITE="INSERT INTO public.travel_task_state (task_id,done,updated_by) VALUES ($1,$2::boolean,$3) ON CONFLICT (task_id) DO UPDATE SET done=EXCLUDED.done,updated_by=EXCLUDED.updated_by,updated_at=now(),version=public.travel_task_state.version+1 RETURNING task_id,done,updated_by,updated_at,version";
+const TASK_HISTORY="INSERT INTO public.travel_task_history(task_id,done,updated_by) VALUES ($1,$2::boolean,$3)";
+function statusRow(row){return {id:row.task_id,done:row.done===true||row.done==='t'||row.done==='true',by:row.updated_by,at:row.updated_at,version:Number(row.version||1)}}
+
 function handle(req,res){
  const url=new URL(req.url,'https://trip.local'), route=url.pathname;
  if(route==='/healthz')return textResponse(res,200,{ok:true});
- if(route==='/api/session') {const user=readSession(req);return textResponse(res,200,{authenticated:!!user,email:user?.email||null})}
+ if(route==='/api/session') {const user=readSession(req);return textResponse(res,200,{authenticated:!!user,email:user?.email||null,remember:!!user?.remember})}
  if(route==='/api/login'&&req.method==='POST'){
    if(!isValidOrigin(req))return textResponse(res,403,{error:'Origem não autorizada.'});
    const limiter=getLimiter(req);if(limiter.count>=LIMIT)return textResponse(res,429,{error:'Muitas tentativas. Tente novamente mais tarde.'});
@@ -57,14 +81,45 @@ function handle(req,res){
        limiter.count++;return textResponse(res,401,{error:'E-mail ou senha incorretos.'})
      }
      attempts.delete(ipOf(req));
-     const msg=Buffer.from(JSON.stringify({email,iat:Date.now(),exp:Date.now()+12*3600*1000,nonce:crypto.randomBytes(10).toString('hex')})).toString('base64url');
-     const cookie=COOKIE+'='+msg+'.'+sign(msg)+'; Max-Age=43200; HttpOnly; Secure; SameSite=Strict; Path=/';
-     return textResponse(res,200,{ok:true,email}, {'Set-Cookie':cookie})
+     const remember=body.remember!==false; // sessão longa apenas em aparelhos pessoais
+     const duration=remember?30*24*3600:12*3600;
+     const msg=Buffer.from(JSON.stringify({email,iat:Date.now(),exp:Date.now()+duration*1000,remember,nonce:crypto.randomBytes(10).toString('hex')})).toString('base64url');
+     const cookie=COOKIE+'='+msg+'.'+sign(msg)+'; Max-Age='+duration+'; HttpOnly; Secure; SameSite=Strict; Path=/';
+     return textResponse(res,200,{ok:true,email,remember}, {'Set-Cookie':cookie})
    }).catch(()=>{if(!res.headersSent)textResponse(res,400,{error:'Falha na requisição.'})})
  }
  if(route==='/api/logout'&&req.method==='POST'){
    if(!isValidOrigin(req))return textResponse(res,403,{error:'Origem não autorizada.'});
    return textResponse(res,200,{ok:true},{'Set-Cookie':COOKIE+'=; Max-Age=0; HttpOnly; Secure; SameSite=Strict; Path=/'})
+ }
+ if(route==='/api/private/daily-guide'&&req.method==='GET'){
+   if(!requireAuth(req,res))return;
+   const guide=dailyGuide();if(!guide)return textResponse(res,503,{error:'Guia diário ainda não configurado.'});
+   return textResponse(res,200,{days:guide.days,tasks:guide.tasks,updated:guide.updated||'25/12/2026',timezone:'Europe/Paris'})
+ }
+ if(route==='/api/private/task-state'&&req.method==='GET'){
+   if(!requireAuth(req,res))return;
+   return neonQuery(TASK_READ).then(rows=>textResponse(res,200,{states:rows.map(statusRow),synced:true})).catch(e=>{
+     console.error('Task read failed:',e.message);
+     return textResponse(res,503,{error:'Não foi possível consultar os ticks compartilhados. Tente novamente; nenhum estado foi alterado.'})
+   })
+ }
+ if(route==='/api/private/task-state'&&req.method==='POST'){
+   const user=requireAuth(req,res);if(!user)return;
+   if(!isValidOrigin(req))return textResponse(res,403,{error:'Origem não autorizada.'});
+   const guide=dailyGuide();if(!guide)return textResponse(res,503,{error:'Lista de tarefas indisponível.'});
+   return content(req).then(async raw=>{
+     let body;try{body=JSON.parse(raw)}catch{return textResponse(res,400,{error:'Dados inválidos.'})}
+     const id=String(body.id||'');
+     if(typeof body.done!=='boolean'||!guide.tasks.some(x=>x.id===id))return textResponse(res,400,{error:'Tarefa inválida.'});
+     const rows=await neonQuery(TASK_WRITE,[id,body.done,user.email]);
+     if(!rows.length)throw Error('No row returned after saving');
+     neonQuery(TASK_HISTORY,[id,body.done,user.email]).catch(e=>console.error('Task history error:',e.message));
+     return textResponse(res,200,{saved:true,state:statusRow(rows[0])});
+   }).catch(e=>{
+     console.error('Task write failed:',e.message);
+     if(!res.headersSent)return textResponse(res,503,{error:'Não foi possível salvar o tick. Tente novamente.'})
+   })
  }
  if(route==='/api/private/itinerary'&&req.method==='GET'){
    if(!requireAuth(req,res))return;
