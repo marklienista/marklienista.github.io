@@ -8,6 +8,9 @@ async function api(url, options={}){
 }
 function toggleLogin(on,email=""){
  logged=on;$("authLogin").hidden=on;$("authLogged").hidden=!on;$("privateContent").hidden=!on;
+ document.documentElement.classList.toggle("signed-in",on);
+ const dailySection=$("guia");if(dailySection)dailySection.hidden=!on;
+ window.dispatchEvent(new CustomEvent("trip-auth-change",{detail:{logged:on,email}}));
  $("loggedEmail").textContent=email;$("privateWelcome").textContent=email?"Conectado: "+email:"";
  if(!on){store={};$("loginPassword").value="";if($("docText"))$("docText").textContent="";$("documentDetails").replaceChildren();$("planView").textContent="";$("checklistView").textContent="";$("transportView").replaceChildren();$("transportSummary").replaceChildren();$("authError").textContent=""}
 }
@@ -111,8 +114,8 @@ function viewDoc(index){
 $("loginForm").onsubmit=async event=>{
  event.preventDefault();let button=$("loginForm").querySelector("button");button.disabled=true;button.textContent="Verificando…";$("authError").textContent="";
  try{
-  const r=await api("/api/login",{method:"POST",body:JSON.stringify({email:$("loginEmail").value,password:$("loginPassword").value})});
-  toggleLogin(true,r.email);await tab("alerts");
+  const r=await api("/api/login",{method:"POST",body:JSON.stringify({email:$("loginEmail").value,password:$("loginPassword").value,remember:$("keepLogged")?.checked!==false})});
+  toggleLogin(true,r.email);await tab("alerts");$("guia")?.scrollIntoView({behavior:"smooth",block:"start"});
  }catch(e){$("authError").textContent=e.message}finally{button.disabled=false;button.textContent="Entrar e visualizar a viagem →"}
 };
 $("logoutButton").onclick=async()=>{try{await api("/api/logout",{method:"POST",body:"{}"})}catch{}toggleLogin(false);$("privado").scrollIntoView({behavior:"smooth"})};
