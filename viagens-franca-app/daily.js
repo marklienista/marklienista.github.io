@@ -59,10 +59,40 @@ function displayDay(){
   const body=node("div");body.append(node("div","daily-event-title",item.title),node("div","daily-event-desc",item.detail));
   el.append(time,body);events.append(el);
  });
+ renderMeals(day.meals||[]);
  showDocs(day.docKeys||[]);
- closeDoc();
  showTasks();
 }
+
+function renderMeals(meals){
+ const holder=$("dailyMeals");holder.replaceChildren();
+ const pdf=$("dailyOpenRestaurantPDF");
+ if(pdf&&guide?.docs?.restaurant?.driveId)pdf.href=documentURL(guide.docs.restaurant);
+ if(!Array.isArray(meals)||!meals.length){
+  holder.append(node("p","daily-helper","Sem restaurante ou refeição específica para este dia. Consultar a programação do navio ou escolher conforme a fome."));
+  return;
+ }
+ for(const m of meals){
+  const card=node("article","daily-meal");
+  const head=node("div","daily-meal-top");
+  head.append(node("span","daily-meal-type",m.type||"Refeição"),node("span","daily-meal-time",m.time||"Horário flexível"));
+  card.append(head,node("div","daily-meal-place",m.place||"A definir"));
+  if(m.description)card.append(node("p","daily-meal-desc",m.description));
+  if(m.budget)card.append(node("div","daily-meal-budget",m.budget));
+  if(m.note)card.append(node("div","daily-meal-note",m.note));
+  const links=node("div","daily-meal-links");
+  for(const l of [
+   {text:"Ver no Google Maps ↗",url:m.map},
+   {text:"Site / cardápio ↗",url:m.site}
+  ]){
+   if(typeof l.url!=="string"||!l.url.startsWith("https://"))continue;
+   const a=node("a","",l.text);a.href=l.url;a.target="_blank";a.rel="noopener noreferrer";links.append(a);
+  }
+  if(links.children.length)card.append(links);
+  holder.append(card);
+ }
+}
+
 function docData(k){return guide?.docs?.[k]||null}
 function addDocButtons(holder,keys){
  holder.replaceChildren();
@@ -70,12 +100,13 @@ function addDocButtons(holder,keys){
  for(const key of keys){
   if(seen.has(key))continue;seen.add(key);
   const d=docData(key);if(!d||!d.driveId)continue;
-  const btn=node("button","daily-document");
-  btn.type="button";
-  const caption=node("span","");caption.append(node("span","",d.title),node("small","",d.type||"PDF"));
-  btn.append(caption);
-  btn.addEventListener("click",()=>openDoc(d));
-  holder.append(btn);
+  const link=node("a","daily-document");
+  link.href=documentURL(d);link.target="_blank";link.rel="noopener noreferrer";
+  link.setAttribute("aria-label","Abrir "+d.title+" no Google Drive");
+  const caption=node("span","");
+  caption.append(node("span","",d.title),node("small","",(d.type||"Documento")+" · Google Drive"));
+  link.append(caption);
+  holder.append(link);
  }
 }
 function showDocs(keys){
@@ -84,18 +115,7 @@ function showDocs(keys){
  addDocButtons($("dailyGeneralDocs"),guide.globalDocs||[]);
 }
 function documentURL(d){return "https://drive.google.com/file/d/"+encodeURIComponent(d.driveId)+"/view"}
-function closeDoc(){
- $("dailyPDFViewer").hidden=true;
- $("dailyPDFFrame").removeAttribute("src");
-}
-function openDoc(d){
- const embedded=typeof d.embedded==="string"&&d.embedded.startsWith("/api/private/")?d.embedded:null;
- $("dailyPDFTitle").textContent=d.title;
- $("dailyPDFFrame").src=embedded||"https://drive.google.com/file/d/"+encodeURIComponent(d.driveId)+"/preview";
- $("dailyPDFExternal").href=embedded||documentURL(d);
- $("dailyPDFViewer").hidden=false;
- $("dailyPDFViewer").scrollIntoView({behavior:"smooth",block:"nearest"});
-}
+
 function actor(email){
  return String(email||"").toLowerCase().startsWith("edineia")?"Edineia":String(email||"").toLowerCase().startsWith("marklienista")?"Marcelo":"Viajante";
 }
@@ -193,11 +213,11 @@ function stop(){
  if(pollHandle!==null){clearInterval(pollHandle);pollHandle=null;}
  $("guia").hidden=true;
  $("dailyApp").hidden=true;
- closeDoc();
+
 }
 $("dailyLogout").addEventListener("click",()=>$("logoutButton")?.click());
 $("dailyRefresh").addEventListener("click",()=>refresh());
-$("dailyClosePDF").addEventListener("click",closeDoc);
+
 $("dailyOpenRoteiro").addEventListener("click",()=>{
  openLegacyTab("plan");
  const day=selectedDate.slice(8,10)+"/"+selectedDate.slice(5,7);
