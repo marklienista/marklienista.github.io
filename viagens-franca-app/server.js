@@ -15,7 +15,7 @@ const USERS=[
 const attempts=new Map();
 const LIMIT=8, WINDOW=15*60*1000;
 const TYPES={'.html':'text/html; charset=utf-8','.svg':'image/svg+xml','.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webmanifest':'application/manifest+json','.ico':'image/x-icon'};
-const FILES={'/':'index.html','/index.html':'index.html','/favicon.svg':'favicon.svg','/manifest.webmanifest':'manifest.webmanifest','/sw.js':'sw.js','/private.js':'private.js','/daily.js':'daily.js'};
+const FILES={'/':'index.html','/index.html':'index.html','/favicon.svg':'favicon.svg','/manifest.webmanifest':'manifest.webmanifest','/sw.js':'sw.js','/offline.js':'offline.js','/private.js':'private.js','/daily.js':'daily.js'};
 const safeJSON=x=>JSON.stringify(x);
 function send(res,status,data,type='application/json; charset=utf-8',additional={}){
   res.writeHead(status,Object.assign({'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','X-Frame-Options':'DENY','X-Robots-Tag':'noindex,nofollow','Cross-Origin-Resource-Policy':'same-origin','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://commons.wikimedia.org https://upload.wikimedia.org https://thumb.wikimedia.org; frame-src 'self' https://drive.google.com https://docs.google.com; connect-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests", 'Permissions-Policy':'camera=(),microphone=(),geolocation=()'},additional));
@@ -71,7 +71,7 @@ function statusRow(row){return {id:row.task_id,done:row.done===true||row.done===
 function handle(req,res){
  const url=new URL(req.url,'https://trip.local'), route=url.pathname;
  if(route==='/healthz')return textResponse(res,200,{ok:true});
- if(route==='/api/session') {const user=readSession(req);return textResponse(res,200,{authenticated:!!user,email:user?.email||null,remember:!!user?.remember})}
+ if(route==='/api/session') {const user=readSession(req);return textResponse(res,200,{authenticated:!!user,email:user?.email||null,remember:!!user?.remember,expiresAt:user?.exp||null})}
  if(route==='/api/login'&&req.method==='POST'){
    if(!isValidOrigin(req))return textResponse(res,403,{error:'Origem não autorizada.'});
    const limiter=getLimiter(req);if(limiter.count>=LIMIT)return textResponse(res,429,{error:'Muitas tentativas. Tente novamente mais tarde.'});
@@ -86,7 +86,7 @@ function handle(req,res){
      const duration=remember?30*24*3600:12*3600;
      const msg=Buffer.from(JSON.stringify({email,iat:Date.now(),exp:Date.now()+duration*1000,remember,nonce:crypto.randomBytes(10).toString('hex')})).toString('base64url');
      const cookie=COOKIE+'='+msg+'.'+sign(msg)+'; Max-Age='+duration+'; HttpOnly; Secure; SameSite=Strict; Path=/';
-     return textResponse(res,200,{ok:true,email,remember}, {'Set-Cookie':cookie})
+     return textResponse(res,200,{ok:true,email,remember,expiresAt:Date.now()+duration*1000}, {'Set-Cookie':cookie})
    }).catch(()=>{if(!res.headersSent)textResponse(res,400,{error:'Falha na requisição.'})})
  }
  if(route==='/api/logout'&&req.method==='POST'){
@@ -208,7 +208,7 @@ function handle(req,res){
  if(req.method!=='GET'&&req.method!=='HEAD')return textResponse(res,405,{error:'Método não permitido.'});
  const target=FILES[route];if(!target)return textResponse(res,404,{error:'Não encontrado.'});
  const full=path.join(ROOT,target);
- fs.readFile(full,(e,b)=>{if(e)return textResponse(res,404,{error:'Não encontrado.'});send(res,200,b,TYPES[path.extname(full)]||'application/octet-stream',{'Cache-Control':['index.html','private.js','daily.js','sw.js'].includes(target)?'no-store':'public, max-age=3600'})});
+ fs.readFile(full,(e,b)=>{if(e)return textResponse(res,404,{error:'Não encontrado.'});send(res,200,b,TYPES[path.extname(full)]||'application/octet-stream',{'Cache-Control':['index.html','offline.js','private.js','daily.js','sw.js'].includes(target)?'no-store':'public, max-age=3600'})});
 }
 if(!sessionSecret||USERS.length!==2)console.error('Authentication not configured; private areas remain inaccessible.');
 const server=http.createServer((req,res)=>{try{handle(req,res)}catch(e){textResponse(res,500,{error:'Erro interno.'})}});
