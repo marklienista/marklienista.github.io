@@ -14,7 +14,7 @@ const USERS=[
 const attempts=new Map();
 const LIMIT=8, WINDOW=15*60*1000;
 const TYPES={'.html':'text/html; charset=utf-8','.svg':'image/svg+xml','.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webmanifest':'application/manifest+json','.ico':'image/x-icon'};
-const FILES={'/':'index.html','/index.html':'index.html','/favicon.svg':'favicon.svg','/manifest.webmanifest':'manifest.webmanifest','/sw.js':'sw.js','/private.js':'private.js'};
+const FILES={'/':'index.html','/index.html':'index.html','/favicon.svg':'favicon.svg','/manifest.webmanifest':'manifest.webmanifest','/sw.js':'sw.js','/private.js':'private.js','/daily.js':'daily.js'};
 const safeJSON=x=>JSON.stringify(x);
 function send(res,status,data,type='application/json; charset=utf-8',additional={}){
   res.writeHead(status,Object.assign({'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','X-Frame-Options':'DENY','X-Robots-Tag':'noindex,nofollow','Cross-Origin-Resource-Policy':'same-origin','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://commons.wikimedia.org https://upload.wikimedia.org https://thumb.wikimedia.org; frame-src 'self' https://drive.google.com https://docs.google.com; connect-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests", 'Permissions-Policy':'camera=(),microphone=(),geolocation=()'},additional));
@@ -95,7 +95,7 @@ function handle(req,res){
  if(route==='/api/private/daily-guide'&&req.method==='GET'){
    if(!requireAuth(req,res))return;
    const guide=dailyGuide();if(!guide)return textResponse(res,503,{error:'Guia diário ainda não configurado.'});
-   return textResponse(res,200,{days:guide.days,tasks:guide.tasks,updated:guide.updated||'25/12/2026',timezone:'Europe/Paris'})
+   return textResponse(res,200,{days:guide.days,tasks:guide.tasks,docs:guide.docs||{},globalDocs:guide.globalDocs||[],updated:guide.updated||'25/12/2026',timezone:'Europe/Paris'})
  }
  if(route==='/api/private/task-state'&&req.method==='GET'){
    if(!requireAuth(req,res))return;
@@ -205,3 +205,5 @@ function handle(req,res){
 if(!sessionSecret||USERS.length!==2)console.error('Authentication not configured; private areas remain inaccessible.');
 const server=http.createServer((req,res)=>{try{handle(req,res)}catch(e){textResponse(res,500,{error:'Erro interno.'})}});
 server.listen(PORT,'0.0.0.0',()=>console.log('Trip guide listening on '+PORT));
+if(NEON_DB){neonQuery("SELECT COUNT(*)::int AS count FROM public.travel_task_state").then(rows=>console.log('Shared trip task DB reachable; rows:',rows[0]?.count)).catch(e=>console.error('Shared trip task DB connectivity error:',e.message))}
+
