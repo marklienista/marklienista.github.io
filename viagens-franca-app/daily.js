@@ -119,14 +119,14 @@ function documentURL(d){return "https://drive.google.com/file/d/"+encodeURICompo
 function actor(email){
  return String(email||"").toLowerCase().startsWith("edineia")?"Edineia":String(email||"").toLowerCase().startsWith("marklienista")?"Marcelo":"Viajante";
 }
-function taskItem(t,done){
+function taskItem(t,done,withoutOwner=false){
  const state=states.get(t.id);
  const box=node("label","daily-task-card"+(done?" done":""));
  const check=document.createElement("input");check.type="checkbox";check.checked=done;check.disabled=!syncReady||busy.has(t.id);
  check.setAttribute("aria-label",t.title);
  check.addEventListener("change",()=>tick(t,check.checked));
  const contents=node("div","daily-task-main");
- contents.append(node("div","daily-task-title",t.title));
+ contents.append(node("div","daily-task-title",withoutOwner?t.title.replace(/^(Marcelo|Edineia) — /,""):t.title));
  const due=t.due.slice(8,10)+"/"+t.due.slice(5,7);
  contents.append(node("div","daily-task-meta",(t.priority==="essential"?"Essencial • ":"")+"Até "+due));
  if(t.detail)contents.append(node("div","daily-task-details",t.detail));
@@ -137,11 +137,43 @@ function taskItem(t,done){
  }
  box.append(check,contents);return box;
 }
+function renderFullChecklist(){
+ const root=$("fullChecklistGrid"),message=$("checklistView");
+ if(!root||!message)return;
+ if(!guide){
+  message.textContent="O checklist está sendo preparado.";
+  root.hidden=true;return;
+ }
+ if(window.TripOffline?.isOffline()){
+  message.textContent="O checklist compartilhado funciona somente com internet. O guia, os restaurantes e os transportes continuam disponíveis offline.";
+  root.hidden=true;return;
+ }
+ root.hidden=false;
+ const people=[
+  {assignee:"Marcelo",list:"fullChecklistMarcelo",count:"fullChecklistMarceloCount"},
+  {assignee:"Edineia",list:"fullChecklistEdineia",count:"fullChecklistEdineiaCount"},
+  {assignee:null,list:"fullChecklistShared",count:"fullChecklistSharedCount"}
+ ];
+ let remaining=0,completed=0;
+ for(const person of people){
+  const list=$(person.list);if(!list)continue;list.replaceChildren();
+  const assigned=(guide.tasks||[]).filter(t=>person.assignee?t.assignee===person.assignee:!t.assignee);
+  const ordered=assigned.slice().sort((a,b)=>Number(!!states.get(a.id)?.done)-Number(!!states.get(b.id)?.done)||a.due.localeCompare(b.due)||a.title.localeCompare(b.title));
+  const done=ordered.filter(t=>!!states.get(t.id)?.done).length;
+  remaining+=ordered.length-done;completed+=done;
+  $(person.count).textContent=(ordered.length-done)+" pendente"+(ordered.length-done===1?"":"s")+" • "+done+" concluída"+(done===1?"":"s");
+  for(const task of ordered)list.append(taskItem(task,!!states.get(task.id)?.done,true));
+ }
+ message.textContent=syncReady?
+  "Lista sincronizada: "+remaining+" pendentes e "+completed+" concluídas. Marcelo e Edineia têm marcações individuais; tarefas conjuntas têm somente uma.":
+  "Verificando o banco compartilhado. Os ticks ficam desativados até a sincronização.";
+}
+
 function showTasks(){
  if(!guide||!selectedDate)return;
  const offline=window.TripOffline?.isOffline()===true;
  $("dailyTasksPanel").hidden=offline;
- if(offline)return;
+ if(offline){renderFullChecklist();return;}
  const visible=(guide.tasks||[]).filter(t=>t.due<=selectedDate);
  const pending=visible.filter(t=>!states.get(t.id)?.done);
  const completed=visible.filter(t=>!!states.get(t.id)?.done);
@@ -153,6 +185,7 @@ function showTasks(){
  $("dailyDoneDetails").hidden=!completed.length;
  $("dailyDoneCount").textContent=String(completed.length);
  $("dailyTaskCounts").textContent=pending.length+" pendente"+(pending.length===1?"":"s")+" até "+dayLabel({date:selectedDate})+" • "+completed.length+" concluída"+(completed.length===1?"":"s");
+ renderFullChecklist();
 }
 async function tick(t,desired){
  if(!syncReady||busy.has(t.id))return;
@@ -263,6 +296,8 @@ async function start(email){
  $("guia").hidden=false;
  $("dailyLoading").hidden=false;
  $("dailyApp").hidden=true;
+ for(const id of ["fullChecklistMarcelo","fullChecklistEdineia","fullChecklistShared"]){$(id)?.replaceChildren()}
+ if($("checklistView"))$("checklistView").textContent="Acesso encerrado.";
  try{
   if(!guide){
    if(window.TripOffline?.isOffline()){
@@ -328,5 +363,6 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 window.addEventListener("online",()=>{if(guide&&account)refresh(true)});
 window.addEventListener("offline",()=>{if(guide&&account)window.TripOffline?.markOffline(true)});
 window.addEventListener("trip-offline-change",()=>{if(guide&&account){showTasks();updateOfflineStatus().catch(()=>{})}});
+window.addEventListener("trip-show-checklist",()=>renderFullChecklist());
 
 })();
