@@ -95,7 +95,9 @@ function handle(req,res){
  if(route==='/api/private/daily-guide'&&req.method==='GET'){
    if(!requireAuth(req,res))return;
    const guide=dailyGuide();if(!guide)return textResponse(res,503,{error:'Guia diário ainda não configurado.'});
-   return textResponse(res,200,{days:guide.days,tasks:guide.tasks,docs:guide.docs||{},globalDocs:guide.globalDocs||[],updated:guide.updated||'25/12/2026',timezone:'Europe/Paris'})
+   const docs={...guide.docs,bagreturn:{title:'Bagagem despachada de Marcelo - volta',type:'Bagagem',driveId:'1MPJNlFroFjTdCcDUORrv81LyD8zNmooS'}};
+   const days=guide.days.map(d=>(d.date>='2027-01-16')?{...d,docKeys:(d.docKeys||[]).map(k=>k==='bagm'?'bagreturn':k)}:d);
+   return textResponse(res,200,{days,tasks:guide.tasks,docs,globalDocs:guide.globalDocs||[],updated:guide.updated||'25/12/2026',timezone:'Europe/Paris'})
  }
  if(route==='/api/private/task-state'&&req.method==='GET'){
    if(!requireAuth(req,res))return;
