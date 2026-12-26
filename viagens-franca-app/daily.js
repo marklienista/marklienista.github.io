@@ -139,6 +139,9 @@ function taskItem(t,done){
 }
 function showTasks(){
  if(!guide||!selectedDate)return;
+ const offline=window.TripOffline?.isOffline()===true;
+ $("dailyTasksPanel").hidden=offline;
+ if(offline)return;
  const visible=(guide.tasks||[]).filter(t=>t.due<=selectedDate);
  const pending=visible.filter(t=>!states.get(t.id)?.done);
  const completed=visible.filter(t=>!!states.get(t.id)?.done);
@@ -166,8 +169,26 @@ async function tick(t,desired){
   marker.textContent="Não foi possível salvar a tarefa. Nenhum tick foi confirmado. "+e.message;
  }finally{busy.delete(t.id);showTasks();}
 }
+async function restoreOnlineGuide(){
+ if(!window.TripOffline?.isOffline()||!navigator.onLine)return false;
+ try{
+  const latest=await api("/api/private/daily-guide");
+  if(!Array.isArray(latest.days)||!latest.days.length)return false;
+  guide=latest;
+  await window.TripOffline?.put("dailyGuide",latest);
+  window.TripOffline.markOffline(false);
+  loadDays();
+  chooseDay(selectedDate||chooseInitialDay(latest.days));
+  prepareOffline().catch(()=>{});
+  return true;
+ }catch{return false}
+}
 async function refresh(silent=false){
  if(!guide||!account)return;
+ if(window.TripOffline?.isOffline()){
+  const restored=await restoreOnlineGuide();
+  if(!restored)return;
+ }
  try{
   const response=await api("/api/private/task-state");
   states=new Map((response.states||[]).filter(x=>x&&x.id).map(x=>[x.id,x]));
@@ -175,10 +196,58 @@ async function refresh(silent=false){
   if(!silent||!$("dailySyncMessage").textContent.includes("Salvo para"))$("dailySyncMessage").textContent="Sincronizado entre os dois celulares • Atualizado agora";
  }catch(e){
   syncReady=false;
-  $("dailySyncMessage").textContent="Sem conexão com a lista compartilhada. Tente atualizar antes de marcar ticks.";
-  console.error("Task sync:",e.message);
+  $("dailySyncMessage").textContent="A lista compartilhada depende de internet. Reconecte antes de marcar tarefas.";
+  if(!navigator.onLine)window.TripOffline?.markOffline(true);
+  console.warn("Task sync unavailable:",e.message);
  }
  showTasks();
+}
+async function updateOfflineStatus(){
+ const offline=window.TripOffline;
+ const title=$("offlineStatusTitle"),body=$("offlineStatusText"),btn=$("offlinePrepareButton");
+ if(offline?.isOffline()){
+  title.textContent="Guia disponível sem internet";
+  body.textContent="Exibindo a última versão salva. Tarefas ficam ocultas até voltar a conexão.";
+  btn.textContent="Aguardar conexão";btn.disabled=true;
+  $("offlineBanner").hidden=false;
+  return;
+ }
+ $("offlineBanner").hidden=true;
+ const info=await offline?.info();
+ if(!info?.allowed){
+  title.textContent="Ative o modo offline neste aparelho";
+  body.textContent="Para guardar os dados pessoais offline, faça login com “Manter sessão ativa por 30 dias” marcado.";
+  btn.disabled=true;btn.textContent="Login permanente necessário";
+  return;
+ }
+ btn.disabled=false;btn.textContent="Atualizar dados offline";
+ if(info.ready){
+  title.textContent="Guia pronto para funcionar sem internet";
+  body.textContent="Roteiro, restaurantes, transportes e documentos de referência salvos neste aparelho. Os ticks continuam online.";
+ }else{
+  title.textContent="Preparar os dados deste aparelho";
+  body.textContent=(info.saved||0)+" de "+info.total+" seções salvas. Toque para completar ou atualizar.";
+  btn.textContent="Salvar guia offline";
+ }
+}
+async function prepareOffline(){
+ const offline=window.TripOffline;
+ if(!offline?.currentSession()||offline.isOffline())return updateOfflineStatus();
+ const btn=$("offlinePrepareButton"),title=$("offlineStatusTitle"),body=$("offlineStatusText");
+ btn.disabled=true;btn.textContent="Salvando…";
+ title.textContent="Salvando conteúdo para uso offline";
+ body.textContent="Roteiro, refeições, transportes, guias e documentos. Nenhuma marcação de tarefa será salva aqui.";
+ try{
+  const saved=await offline.prepare();
+  await updateOfflineStatus();
+  if(saved.errors?.length){
+   body.textContent="Dados parcialmente salvos ("+saved.saved+"/"+saved.total+"). Verifique a conexão e tente novamente.";
+   console.warn("Offline cache incomplete",saved.errors);
+  }
+ }catch(e){
+  await updateOfflineStatus();
+  body.textContent=e.message||"Não foi possível salvar o guia. Tente novamente conectado.";
+ }
 }
 function openLegacyTab(type){
  const button=document.querySelector('[data-private-tab="'+type+'"]');
@@ -193,19 +262,38 @@ async function start(email){
  $("dailyApp").hidden=true;
  try{
   if(!guide){
-   guide=await api("/api/private/daily-guide");
-   if(!Array.isArray(guide.days)||!guide.days.length)throw Error("Nenhum dia cadastrado.");
+   if(window.TripOffline?.isOffline()){
+    guide=await window.TripOffline.get("dailyGuide");
+   }else{
+    try{
+     guide=await api("/api/private/daily-guide");
+     await window.TripOffline?.put("dailyGuide",guide);
+    }catch(e){
+     if(e.status===401)throw e;
+     guide=await window.TripOffline?.get("dailyGuide");
+     if(guide)window.TripOffline?.markOffline(true);
+     else throw e;
+    }
+   }
+   if(!guide||!Array.isArray(guide.days)||!guide.days.length)throw Error("É necessário salvar o guia antes de ficar offline.");
    loadDays();
    selectedDate=chooseInitialDay(guide.days);
   }
   $("dailyLoading").hidden=true;
   $("dailyApp").hidden=false;
   chooseDay(selectedDate);
-  await refresh();
-  if(pollHandle===null)pollHandle=setInterval(()=>{if(document.visibilityState!=="hidden")refresh(true)},25000);
+  await updateOfflineStatus();
+  if(!window.TripOffline?.isOffline()){
+    await refresh();
+    // Prepare all reference sections automatically on the traveller's device.
+    prepareOffline().catch(e=>console.warn("Offline preparation:",e.message));
+  }
+  if(pollHandle===null)pollHandle=setInterval(()=>{
+   if(document.visibilityState!=="hidden")refresh(true);
+  },25000);
  }catch(e){
-  $("dailyLoading").textContent="Não foi possível abrir o guia diário: "+e.message+". Reabra a página quando houver conexão.";
-  console.error("Daily guide:",e.message);
+  $("dailyLoading").textContent="Não foi possível abrir o guia: "+e.message;
+  console.warn("Daily guide:",e.message);
  }
 }
 function stop(){
@@ -217,6 +305,7 @@ function stop(){
 }
 $("dailyLogout").addEventListener("click",()=>$("logoutButton")?.click());
 $("dailyRefresh").addEventListener("click",()=>refresh());
+$("offlinePrepareButton").addEventListener("click",()=>prepareOffline());
 
 $("dailyOpenRoteiro").addEventListener("click",()=>{
  openLegacyTab("plan");
@@ -233,4 +322,7 @@ window.addEventListener("trip-auth-change",e=>{
  else stop();
 });
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&guide&&account)refresh(true)});
+window.addEventListener("online",()=>{if(guide&&account)refresh(true)});
+window.addEventListener("trip-offline-change",()=>{if(guide&&account){showTasks();updateOfflineStatus().catch(()=>{})}});
+
 })();
