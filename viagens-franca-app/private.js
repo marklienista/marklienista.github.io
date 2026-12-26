@@ -98,26 +98,25 @@ function showPlan(){
 }
 function showDocs(){
  const docs=store.docs?.documents||[],holder=$("documentList");holder.replaceChildren();
- docs.forEach((d,i)=>{const b=make("button","doc-card");b.type="button";b.append(make("span","",d.title),make("small","",d.category||"Documento"));b.onclick=()=>viewDoc(i);holder.append(b)});
- if(docs.length)viewDoc(0);else $("documentDetails").textContent="Nenhum arquivo cadastrado.";
-}
-function viewDoc(index){
- const d=store.docs.documents[index],holder=$("documentDetails");holder.replaceChildren();
- document.querySelectorAll(".doc-card").forEach((x,i)=>x.classList.toggle("active",i===index));
- holder.append(make("h3","",d.title));
- if(d.note)holder.append(make("p","p-note",d.note));
- if(d.text)holder.append(make("div","doc-paper",d.text));
- if(d.driveId){
-  const link=make("a","p-action","Abrir PDF original ↗");link.target="_blank";link.rel="noopener noreferrer";const inside=d.driveId==="165OpN078LSFvT-saYrjRQlPC149C5gAV";link.href=inside?"/api/private/boarding.pdf":"https://drive.google.com/file/d/"+encodeURIComponent(d.driveId)+"/view";
-  const preview=make("button","p-action","Visualizar PDF nesta página");preview.type="button";
-  preview.onclick=()=>{
-   const existing=holder.querySelector("iframe");
-   if(existing){existing.remove();return}
-   const frame=make("iframe","p-doc-preview");frame.src=inside?"/api/private/boarding.pdf":"https://drive.google.com/file/d/"+encodeURIComponent(d.driveId)+"/preview";frame.loading="lazy";frame.title="Documento "+d.title;holder.append(frame);
-  };
-  holder.append(preview,link);if(inside)preview.click();
+ for(const d of docs){
+  if(d.driveId){
+   const link=make("a","doc-card");
+   link.href="https://drive.google.com/file/d/"+encodeURIComponent(d.driveId)+"/view";
+   link.target="_blank";link.rel="noopener noreferrer";
+   link.setAttribute("aria-label","Abrir "+d.title+" no Google Drive");
+   link.append(make("span","",d.title),make("small","",(d.category||"Documento")+" · Abrir no Google Drive ↗"));
+   holder.append(link);
+  }else{
+   const note=make("div","doc-card");
+   note.append(make("span","",d.title||"Informação"),make("small","",d.text||d.note||"Sem arquivo do Google Drive associado."));
+   holder.append(note);
+  }
  }
+ $("documentDetails").textContent=docs.length?
+   "Os arquivos abrem diretamente no Google Drive. Entre no app com a conta de Marcelo ou Edineia que possui acesso.":
+   "Nenhum documento disponível.";
 }
+
 $("loginForm").onsubmit=async event=>{
  event.preventDefault();let button=$("loginForm").querySelector("button");button.disabled=true;button.textContent="Verificando…";$("authError").textContent="";
  try{
