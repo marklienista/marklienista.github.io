@@ -19,7 +19,7 @@ function toggleLogin(on,email=""){
  const dailySection=$("guia");if(dailySection)dailySection.hidden=!on;
  window.dispatchEvent(new CustomEvent("trip-auth-change",{detail:{logged:on,email}}));
  $("loggedEmail").textContent=email;$("privateWelcome").textContent=email?"Conectado: "+email:"";
- if(!on){store={};$("loginPassword").value="";if($("docText"))$("docText").textContent="";$("documentDetails").replaceChildren();$("planView").textContent="";$("checklistView").textContent="";$("transportView").replaceChildren();$("transportSummary").replaceChildren();$("authError").textContent=""}
+ if(!on){store={};$("loginPassword").value="";$("documentDetails").replaceChildren();$("planView").textContent="";$("checklistView").textContent="";$("transportView").replaceChildren();$("transportSummary").replaceChildren();$("authError").textContent=""}
 }
 async function load(k){if(store[k])return store[k];const url={alerts:"alerts",plan:"itinerary",docs:"documents",checklist:"checklist",transport:"transport"}[k];store[k]=await api("/api/private/"+url);return store[k]}
 function make(name,classes,text){const n=document.createElement(name);if(classes)n.className=classes;if(text)n.textContent=text;return n}
