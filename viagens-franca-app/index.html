@@ -209,6 +209,25 @@ html.guide-offline #dailyTasksPanel{display:none!important}
 html.guide-offline .offline-setup{border-color:#d9c19a;background:#fff8e9}
 @media(max-width:560px){.offline-setup{align-items:flex-start;flex-direction:column}.offline-setup button{width:100%}}
 
+
+/* Checklist sincronizado: tarefas pessoais separadas, tarefas em comum com um tick. */
+.full-checklist-head{display:flex;gap:13px;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;margin:0 0 14px}
+.full-checklist-head h3{margin:0 0 7px;color:#fff;font-family:"Playfair Display",Georgia,serif;font-size:23px}
+.full-checklist-head p{font-size:12px;max-width:600px;margin:0!important;line-height:1.6}
+.full-checklist-head .p-action{margin:0}
+.full-checklist-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;align-items:start}
+.checklist-group{min-width:0;background:#f7faf6;border:1px solid #cfdfd4;border-radius:13px;padding:13px;color:#2e5147}
+.checklist-group h4{margin:0 0 12px;font-size:17px;color:#214941;display:flex;gap:8px;align-items:center;justify-content:space-between}
+.checklist-group h4 span{font-family:"DM Sans",system-ui,sans-serif;color:#687f71;font-weight:550;font-size:11px}
+.checklist-person-list{display:grid;gap:5px}
+.checklist-person-list .daily-task-card{padding:11px 8px;background:#fff;border:1px solid #e4ede3;border-radius:10px;align-items:start}
+.checklist-person-list .daily-task-title{font-size:12px}
+.checklist-person-list .daily-task-details{font-size:11px}
+.checklist-person-list .daily-task-meta{font-size:10px}
+.checklist-shared{grid-column:1/-1}
+.checklist-shared .checklist-person-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:760px){.full-checklist-grid,.checklist-shared .checklist-person-list{grid-template-columns:1fr}.full-checklist-head{display:block}.full-checklist-head .p-action{margin:10px 0}}
+
 </style>
 </head>
 <body>
@@ -334,7 +353,30 @@ html.guide-offline .offline-setup{border-color:#d9c19a;background:#fff8e9}
    </div>
    <div class="p-panel" id="panel-plan" hidden><div class="p-toolbar"><select id="daySelector" aria-label="Selecionar dia"><option value="">Roteiro completo</option></select><input type="search" id="planSearch" placeholder="Buscar atividade no roteiro…" aria-label="Buscar atividade"></div><p class="p-note" id="planUpdated"></p><div class="doc-paper" id="planView"></div></div>
    <div class="p-panel" id="panel-docs" hidden><p class="p-note">Toque em um documento para abrir diretamente no Google Drive. O aplicativo pode abrir no iPhone, desde que você esteja conectado à conta com acesso.</p><div class="document-list" id="documentList"></div><div id="documentDetails" class="p-note" style="margin-top:15px"></div></div>
-   <div class="p-panel" id="panel-checklist" hidden><div class="doc-paper" id="checklistView"></div></div>
+   <div class="p-panel" id="panel-checklist" hidden>
+     <div class="full-checklist-head">
+       <div>
+         <h3>Checklist compartilhado</h3>
+         <p>As providências pessoais têm um tick para Marcelo e outro para Edineia. Atividades do casal têm apenas um.</p>
+       </div>
+       <a class="p-action" href="https://docs.google.com/document/d/1CAlnK4PKoxX6lRhhCS4_7727ekEizFKkWfZRVsjDqDE/edit" target="_blank" rel="noopener noreferrer">Abrir documento original no Drive ↗</a>
+     </div>
+     <p id="checklistView" class="p-note" role="status">Conectando ao checklist compartilhado…</p>
+     <div class="full-checklist-grid" id="fullChecklistGrid">
+       <section class="checklist-group">
+         <h4>Marcelo <span id="fullChecklistMarceloCount"></span></h4>
+         <div class="checklist-person-list" id="fullChecklistMarcelo"></div>
+       </section>
+       <section class="checklist-group">
+         <h4>Edineia <span id="fullChecklistEdineiaCount"></span></h4>
+         <div class="checklist-person-list" id="fullChecklistEdineia"></div>
+       </section>
+       <section class="checklist-group checklist-shared">
+         <h4>Tarefas em conjunto <span id="fullChecklistSharedCount"></span></h4>
+         <div class="checklist-person-list" id="fullChecklistShared"></div>
+       </section>
+     </div>
+   </div>
    <div class="p-panel" id="panel-finance" hidden><h3>Planilha de gastos</h3><p>Abra a planilha original na sua conta Google autorizada, sem visualização incorporada no site.</p><a class="p-action" target="_blank" rel="noopener noreferrer" href="https://docs.google.com/spreadsheets/d/1u4wlgainzo_adQ6B9wne5XZ-VucWGw0SIA1B_yvNqNw/edit">Abrir gastos no Google Sheets ↗</a></div>
   </div>
  </div>
