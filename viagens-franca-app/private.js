@@ -9,6 +9,11 @@ async function api(url, options={}){
 function toggleLogin(on,email=""){
  logged=on;$("authLogin").hidden=on;$("authLogged").hidden=!on;$("privateContent").hidden=!on;
  document.documentElement.classList.toggle("signed-in",on);
+ const dailyNav=document.querySelector('.nav-links a[href="#agenda"],.nav-links a[href="#guia"]');
+ if(dailyNav){dailyNav.href=on?"#guia":"#agenda";dailyNav.textContent=on?"Meu dia":"Dia a dia";}
+ const mainNav=document.querySelector(".nav-cta");
+ if(mainNav){mainNav.href=on?"#guia":"#privado";mainNav.textContent=on?"Meu guia ↗":"Área privada ↗";}
+
  const dailySection=$("guia");if(dailySection)dailySection.hidden=!on;
  window.dispatchEvent(new CustomEvent("trip-auth-change",{detail:{logged:on,email}}));
  $("loggedEmail").textContent=email;$("privateWelcome").textContent=email?"Conectado: "+email:"";
