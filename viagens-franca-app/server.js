@@ -208,7 +208,7 @@ function handle(req,res){
  if(req.method!=='GET'&&req.method!=='HEAD')return textResponse(res,405,{error:'Método não permitido.'});
  const target=FILES[route];if(!target)return textResponse(res,404,{error:'Não encontrado.'});
  const full=path.join(ROOT,target);
- fs.readFile(full,(e,b)=>{if(e)return textResponse(res,404,{error:'Não encontrado.'});send(res,200,b,TYPES[path.extname(full)]||'application/octet-stream',{'Cache-Control':target==='index.html'?'no-store':'public, max-age=3600'})});
+ fs.readFile(full,(e,b)=>{if(e)return textResponse(res,404,{error:'Não encontrado.'});send(res,200,b,TYPES[path.extname(full)]||'application/octet-stream',{'Cache-Control':['index.html','private.js','daily.js','sw.js'].includes(target)?'no-store':'public, max-age=3600'})});
 }
 if(!sessionSecret||USERS.length!==2)console.error('Authentication not configured; private areas remain inaccessible.');
 const server=http.createServer((req,res)=>{try{handle(req,res)}catch(e){textResponse(res,500,{error:'Erro interno.'})}});
