@@ -59,9 +59,61 @@ function displayDay(){
   const body=node("div");body.append(node("div","daily-event-title",item.title),node("div","daily-event-desc",item.detail));
   el.append(time,body);events.append(el);
  });
+ renderOfficialNewYear(day.officialNewYear||null);
  renderMeals(day.meals||[]);
  showDocs(day.docKeys||[]);
  showTasks();
+}
+
+
+function renderOfficialNewYear(data){
+ const shell=$("officialNewYear");if(!shell)return;
+ if(!data){shell.hidden=true;return}
+ shell.hidden=false;
+ $("officialNewYearTitle").textContent=data.title||"Réveillon em Paris";
+ $("officialNewYearSubtitle").textContent=data.subtitle||"";
+ $("officialNewYearVerified").textContent=data.verified||"";
+ const timeline=$("officialNewYearSchedule");timeline.replaceChildren();
+ for(const event of data.schedule||[]){
+   const el=node("div","nye-schedule-row");
+   const text=node("div");
+   text.append(node("strong","",event.title||""),node("p","",event.detail||""));
+   el.append(node("span","nye-time",event.time||""),text);
+   timeline.append(el);
+ }
+ const access=$("officialNewYearAccess");access.replaceChildren();
+ for(const point of data.access||[]){
+   const el=node("div","nye-access-row");
+   el.append(node("strong","",point.name||""),node("p","",point.detail||""));
+   if(typeof point.map==="string"&&point.map.startsWith("https://")){
+     const link=node("a","","Localizar no Google Maps ↗");
+     link.href=point.map;link.target="_blank";link.rel="noopener noreferrer";
+     el.append(link);
+   }
+   access.append(el);
+ }
+ const safety=$("officialNewYearSafety");safety.replaceChildren();
+ for(const text of data.safety||[])safety.append(node("li","",text));
+ const metro=$("officialNewYearMetro");metro.replaceChildren();
+ const items=[
+  ["Gratuidade",data.metro?.opening],
+  ["Linhas noturnas",data.metro?.night],
+  ["Volta ao hotel",data.metro?.return],
+  ["Atenção às estações",data.metro?.closures],
+  ["Antes de sair",data.metro?.advice]
+ ];
+ for(const [label,detail] of items){
+   if(!detail)continue;
+   const el=node("div","nye-metro-row");
+   el.append(node("strong","",label),node("p","",detail));metro.append(el);
+ }
+ const sources=$("officialNewYearLinks");sources.replaceChildren();
+ for(const source of data.links||[]){
+   if(!source.url||!source.url.startsWith("https://"))continue;
+   const a=node("a","",(source.label||"Fonte oficial")+" ↗");
+   a.href=source.url;a.target="_blank";a.rel="noopener noreferrer";
+   sources.append(a);
+ }
 }
 
 function renderMeals(meals){
