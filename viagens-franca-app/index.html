@@ -228,6 +228,41 @@ html.guide-offline .offline-setup{border-color:#d9c19a;background:#fff8e9}
 .checklist-shared .checklist-person-list{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:760px){.full-checklist-grid,.checklist-shared .checklist-person-list{grid-template-columns:1fr}.full-checklist-head{display:block}.full-checklist-head .p-action{margin:10px 0}}
 
+
+/* Réveillon 2026-2027: informações oficiais na página de 31/12, consultáveis offline */
+.official-nye{padding:20px 21px 19px;margin-bottom:19px;border:1px solid #d8dfd6;border-radius:18px;background:#fffefa;color:#2b5149}
+.official-nye[hidden]{display:none!important}
+.official-nye-top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:15px}
+.official-nye-top .eyebrow{margin:0;color:#a96e54}
+.official-nye-top h3{font-family:"Playfair Display",Georgia,serif;font-size:clamp(21px,3vw,29px);margin:4px 0}
+.official-nye-sub{font-size:12px;line-height:1.65;color:#6f7e70;margin:0}
+.official-nye-free{font-size:11px;font-weight:800;flex-shrink:0;color:#275e50;border:1px solid #c8dbce;padding:7px 9px;border-radius:10px}
+.official-nye-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.official-nye-block{border:1px solid #e4e9e1;background:#f9faf6;border-radius:13px;padding:15px}
+.official-nye-block h4{font-size:14px;font-weight:800;margin:0 0 11px;color:#234b40}
+.nye-schedule-row{display:grid;grid-template-columns:94px 1fr;gap:10px;border-bottom:1px solid #e9eee6;padding:8px 0;font-size:12px}
+.nye-schedule-row:last-child{border:0}
+.nye-time{font-size:12px;font-weight:800;color:#b16b4c}
+.nye-schedule-row strong{font-size:12px;color:#274a3e;display:block;margin-bottom:4px}
+.nye-schedule-row p,.nye-access-row p,.nye-metro-row p{font-size:11px;line-height:1.65;color:#5e7165;margin:0}
+.nye-access-row{margin:0 0 13px;padding-bottom:9px;border-bottom:1px solid #e9eee6}
+.nye-access-row:last-child{border:0;margin:0}
+.nye-access-row strong{display:block;font-size:12px;color:#294d43;margin-bottom:3px}
+.nye-access-row a{display:inline-block;font-size:11px;text-decoration:underline;text-underline-offset:3px;margin-top:4px;color:#306d60}
+.official-nye-maplegend{font-size:11px;color:#69796f;line-height:1.6;margin:8px 0 0}
+.nye-green{color:#20986c}.nye-red{color:#bb4c46}.nye-blue{color:#3289ba}
+.official-nye-block ul{padding-left:18px;margin:0;color:#526a5d;font-size:11px;line-height:1.8}
+.official-nye-block li{margin-bottom:6px}
+.nye-metro-row{margin-bottom:10px}
+.nye-metro-row strong{display:block;font-size:12px;color:#244b40;margin-bottom:4px}
+.official-nye-footer{border-top:1px solid #e1e8dd;margin-top:15px;padding-top:13px}
+.official-nye-footer strong{font-size:12px}
+.official-nye-footer>div{display:flex;flex-wrap:wrap;gap:8px;margin:9px 0}
+.official-nye-footer a{border:1px solid #cdded3;background:#eef5ed;border-radius:9px;padding:8px 10px;font-size:11px;font-weight:750;color:#2d6152;text-decoration:none}
+.official-nye-footer a:hover{background:#e0f0e3}
+.official-nye-footer p{font-size:10px;color:#7a8b7b;margin:4px 0 0}
+@media(max-width:730px){.official-nye{padding:15px}.official-nye-grid{grid-template-columns:1fr}.official-nye-top{align-items:flex-start;flex-direction:column}.nye-schedule-row{grid-template-columns:88px 1fr}}
+
 </style>
 </head>
 <body>
@@ -275,6 +310,40 @@ html.guide-offline .offline-setup{border-color:#d9c19a;background:#fff8e9}
       <div id="dailyCounts" class="daily-counts"></div>
     </div>
     <div id="dailyNotice" class="daily-notice" hidden></div>
+    <section id="officialNewYear" class="official-nye" aria-labelledby="officialNewYearTitle" hidden>
+      <div class="official-nye-top">
+        <div>
+          <p class="eyebrow">ORIENTAÇÕES OFICIAIS · 31/12/2026</p>
+          <h3 id="officialNewYearTitle">Réveillon nos Champs-Élysées</h3>
+          <p id="officialNewYearSubtitle" class="official-nye-sub"></p>
+        </div>
+        <span class="official-nye-free">Gratuito · sem ingresso</span>
+      </div>
+      <div class="official-nye-grid">
+        <div class="official-nye-block">
+          <h4>Horários confirmados</h4>
+          <div id="officialNewYearSchedule"></div>
+        </div>
+        <div class="official-nye-block">
+          <h4>Acessos e orientação no mapa</h4>
+          <div id="officialNewYearAccess"></div>
+          <p class="official-nye-maplegend"><strong>Legenda do mapa:</strong> <span class="nye-green">●</span> entrada autorizada, <span class="nye-red">●</span> proibido, <span class="nye-blue">●</span> saída.</p>
+        </div>
+        <div class="official-nye-block">
+          <h4>Segurança e objetos proibidos</h4>
+          <ul id="officialNewYearSafety"></ul>
+        </div>
+        <div class="official-nye-block">
+          <h4>Metrô e volta para Saint-Mandé</h4>
+          <div id="officialNewYearMetro"></div>
+        </div>
+      </div>
+      <div class="official-nye-footer">
+        <strong>Informações e mapas oficiais</strong>
+        <div id="officialNewYearLinks"></div>
+        <p id="officialNewYearVerified"></p>
+      </div>
+    </section>
     <div class="daily-layout">
       <div class="daily-main">
         <div class="daily-panel">
