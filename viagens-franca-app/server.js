@@ -4,6 +4,7 @@ const fs=require('fs');
 const path=require('path');
 const crypto=require('crypto');
 const restaurantMealsByDay=require('./meals');
+const officialNewYear=require('./newyear');
 const PORT=Number(process.env.PORT||10000);
 const ROOT=__dirname;
 const COOKIE='__Host-entre_escalas';
@@ -138,7 +139,21 @@ function handle(req,res){
      const raw=(d.docKeys||[]).map(k=>d.date>='2027-01-16'&&k==='bagm'?'bagreturn':k);
      // O guia gastronômico acompanha todos os dias; a seção refeições resume o planejamento vigente.
      const docKeys=[...new Set([...raw,'restaurant'])];
-     return {...d,docKeys,meals:Array.isArray(restaurantMealsByDay[d.date])?restaurantMealsByDay[d.date]:[]};
+     const meals=Array.isArray(restaurantMealsByDay[d.date])?restaurantMealsByDay[d.date]:[];
+     if(d.date==='2026-12-31'){
+       const events=(d.events||[]).flatMap(evt=>{
+         if(evt.at==='19:00+')return [{...evt,at:'19:00',detail:'Abertura oficial dos acessos. Após a ceia da Rue Cler, preferir acesso sul pela Avenue Montaigne ou Franklin D. Roosevelt se autorizado; verificar os pontos verdes do mapa oficial.'}];
+         if(evt.at==='00:00')return [
+           {at:'23:50',title:'Projeções no Arco do Triunfo',detail:'Espetáculo oficial Paris infini (mapping).'},
+           {...evt,detail:'Fogos e contagem regressiva a partir de meia-noite. Duração anunciada: dez minutos.'},
+           {at:'00:10',title:'Fim previsto do show',detail:'Aguarde a dispersão com segurança e consulte o metrô da madrugada antes de retornar a Saint-Mandé.'}
+         ];
+         return [evt];
+       });
+       const transport=d.transport+' Réveillon: transporte gratuito de 31/12 às 17h a 01/01 às 12h, exceto zonas aeroportuárias. A linha 1 tem serviço noturno em estações selecionadas, mas Saint-Mandé não consta entre elas; verificar Château de Vincennes ou Nation para o retorno.';
+       return {...d,events,docKeys,meals,transport,notice:'Réveillon: entrada gratuita a partir das 19h, acesso pela Concorde/Montaigne/Matignon/Franklin D. Roosevelt. Haverá revistas, bloqueios e estações temporariamente fechadas; veja abaixo a seção com informações oficiais.',officialNewYear};
+     }
+     return {...d,docKeys,meals};
    });
    return textResponse(res,200,{days,tasks:expandedTripTasks(guide),docs,globalDocs:guide.globalDocs||[],updated:guide.updated||'26/12/2026',timezone:'Europe/Paris'})
  }
